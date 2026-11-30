@@ -1,13 +1,22 @@
 """
-Automated 1080p YouTube-ready Devpost Demo Video Producer for VeilDesk (#BuildHybridAI 2026).
-Updated for the calm Paper & Ink editorial 2-pane document review UI.
+Automated 1080p YouTube-ready Devpost Demo Video Producer for VeilDesk v4 (#BuildHybridAI 2026).
+Showcases:
+  1. Calm 2-step Home Screen -> 1-click Freelance NDA progressive Split-Brain analysis
+  2. Clause redlines & ready-to-send Reply Email with Real Names <-> Hidden Placeholders toggle
+  3. What Cloud Saw (Wire Proof + coarse magnitude bands) + Privacy & AI Log (matching SHA-256 receipts)
+  4. Real scanned contract image (.png) upload -> 100% local in-browser OCR + automatic secret shielding
+  5. Manifest V3 Chrome Side Panel Extension built from the shared src/core/ SDK
+  6. Editorial Paper & Ink closing summary card
 """
 import asyncio
+import http.server
 import json
 import os
 import shutil
+import socketserver
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -18,43 +27,44 @@ from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(r"d:\EarnMoney\03_hackathons\2026-12_buildhybridai-veildesk")
+EXT_DIR = ROOT / "dist-extension"
 VIDEO_DIR = ROOT / "submission" / "video"
 SHOT_DIR = ROOT / "submission" / "screenshots"
 WORK_DIR = Path(
-    r"C:\Users\HP\.gemini\antigravity\brain\b50b0fca-c613-49e0-b7ee-221a4008c0ce\scratch\veildesk_video_v2"
+    r"C:\Users\HP\.gemini\antigravity\brain\b50b0fca-c613-49e0-b7ee-221a4008c0ce\scratch\veildesk_video_v4"
 )
 CHROME_EXE = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 LIVE_URL = os.environ.get("VEILDESK_LIVE_URL", "https://lenhihaoseo.github.io/veildesk/")
 
 VW, VH = 1440, 810
 VOICE = "en-US-AndrewNeural"
-RATE = "+4%"
-GAP = 0.55
+RATE = "+5%"
+GAP = 0.50
 
 SCENES = [
     (
-        "s1_hook",
-        "Freelancers, clinicians, and security teams need frontier cloud AI to spot dangerous contract traps or compliance risks, yet cannot upload raw NDAs, patient records, or secret keys to cloud servers. Meet VeilDesk: a calm, zero-leak document workspace powered by Firebase AI Logic Hybrid Inference.",
+        "s1_home_launch",
+        "Freelancers, clinicians, and finance teams need frontier AI to catch hidden legal or compliance traps, yet cannot upload raw NDAs, medical notes, or credentials to cloud servers. Meet VeilDesk—a zero-leak workspace powered by Firebase AI Logic Hybrid Inference. Drop any PDF, Word, Excel, or photo, or launch an example in one click.",
     ),
     (
-        "s2_analyze",
-        "Open any confidential document and click Analyze Safely. Stage One locks to ONLY_ON_DEVICE so names, SSNs, bank details, and keys are masked locally in browser memory. Stage Two runs PREFER_ON_DEVICE quick triage, and Stage Three escalates strictly masked tokens to Firebase Cloud for clause-by-clause redlines.",
+        "s2_risks_email",
+        "Within seconds, Stage One locks strictly on-device to mask fifteen private details locally, while Stage Two and Three audit only anonymized tokens for critical clauses like uncapped liability and background IP grabs. In Reply Email, toggle between Hidden Placeholders returned by cloud AI and Real Names restored locally in your browser.",
     ),
     (
-        "s3_email_rehydrate",
-        "Switch to Reply Email for a ready-to-send counter-proposal. Click the local re-hydration toggle to compare what Firebase Cloud actually returned—only placeholder tokens like ORG_1 and PERSON_1—against real entity names restored privately inside your browser.",
+        "s3_wire_egress",
+        "Every cloud call passes through one centralized Egress Guard. Open What Cloud Saw alongside the Privacy and AI Log to verify zero raw secrets left your device—only placeholders, coarse financial magnitude bands, matching SHA-256 payload receipts, and live Firebase inferenceSource telemetry.",
     ),
     (
-        "s4_wire_audit",
-        "Open Cloud Wire Proof to inspect the exact bytes sent over the network—zero real names, SSNs, or account numbers ever crossed the wire. In the Hybrid Audit tab, verify each requested InferenceMode alongside the real response inferenceSource and latency.",
+        "s4_photo_ocr",
+        "Real contracts often arrive as PDFs or scanned photos. Upload a scanned contract image directly on the home screen: VeilDesk extracts text one hundred percent locally via on-device Gemini Nano Vision with automatic WebAssembly OCR fallback, masking SSNs, emails, and fees before a single byte touches the network.",
     ),
     (
-        "s5_clinical_offline",
-        "Switch to the Clinical Note scenario with patient identifiers and a dangerous Warfarin plus Ibuprofen interaction. VeilDesk catches the 92 out of 100 clinical risk while hiding all 11 PHI details locally—and supports one-click Offline Mode plus Chrome Gemini Nano warm-up right in Engine Settings.",
+        "s5_chrome_extension",
+        "And because privacy belongs inside your daily workflow, VeilDesk also compiles its shared core SDK into a Manifest V3 Chrome Side Panel Extension. Open it right beside Gmail, Google Docs, or Upwork to scan selected text, hide secrets locally, and copy a safe reply without switching tabs.",
     ),
     (
         "s6_closing",
-        "VeilDesk makes Firebase AI Logic Hybrid Inference immediately useful and provably private—open source under Apache 2.0, installable as an offline PWA, and live today at lenhihaoseo.github.io/veildesk.",
+        "VeilDesk turns Firebase AI Logic Hybrid Inference into a provably private product—open source under Apache 2.0, backed by ten automated security tests, shipping as an offline PWA and Chrome Extension, live today at lenhihaoseo.github.io/veildesk.",
     ),
 ]
 
@@ -208,6 +218,46 @@ async def generate_audio_and_srt():
     return timings, full_mp3, srt_path
 
 
+def make_scanned_contract_png(out_png: Path):
+    """Generates a crisp realistic scanned retainer addendum PNG for live local OCR demo."""
+    W, H = 1100, 680
+    img = Image.new("RGB", (W, H), (252, 251, 248))
+    d = ImageDraw.Draw(img)
+    f_title = (
+        ImageFont.truetype(r"C:\Windows\Fonts\segoeuib.ttf", 30)
+        if os.path.exists(r"C:\Windows\Fonts\segoeuib.ttf")
+        else ImageFont.load_default()
+    )
+    f_body = (
+        ImageFont.truetype(r"C:\Windows\Fonts\segoeui.ttf", 24)
+        if os.path.exists(r"C:\Windows\Fonts\segoeui.ttf")
+        else ImageFont.load_default()
+    )
+    d.rectangle([28, 28, W - 28, H - 28], outline=(180, 178, 170), width=2)
+    lines = [
+        ("SCANNED CONSULTING ADDENDUM - CONFIDENTIAL", f_title),
+        ("", f_body),
+        ("Client: Meridian Health Systems LLC", f_body),
+        ("Contractor: Elena Rostova (SSN: 542-88-1934)", f_body),
+        ("Email: elena.rostova.dev@gmail.com", f_body),
+        ("Fixed Fee: $48,500 USD via Routing 021000021 / Account 8841209341", f_body),
+        ("", f_body),
+        ("Section 1: All pre-existing personal utilities and open-source tools", f_body),
+        ("created prior to this engagement are permanently assigned to Client.", f_body),
+        ("", f_body),
+        ("Section 2: Contractor accepts unlimited personal liability with no cap", f_body),
+        ("and a 36-month global non-compete across healthcare and AI software.", f_body),
+    ]
+    y = 66
+    for text, font in lines:
+        if text:
+            d.text((64, y), text, fill=(24, 24, 24), font=font)
+            y += 46
+        else:
+            y += 20
+    img.save(out_png, "PNG")
+
+
 def move_and_click(page, locator, click=True, pause=0.7):
     box = locator.first.bounding_box()
     if box:
@@ -272,58 +322,57 @@ def make_closing_card(out_png: Path):
         return ImageFont.truetype(p, sz) if os.path.exists(p) else ImageFont.load_default()
 
     serif = (
-        ImageFont.truetype(r"C:\Windows\Fonts\georgia.ttf", 40)
+        ImageFont.truetype(r"C:\Windows\Fonts\georgia.ttf", 38)
         if os.path.exists(r"C:\Windows\Fonts\georgia.ttf")
-        else fnt(40)
+        else fnt(38)
     )
     mono = (
-        ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 26)
+        ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 25)
         if os.path.exists(r"C:\Windows\Fonts\consola.ttf")
-        else fnt(26)
+        else fnt(25)
     )
 
-    d.rounded_rectangle([96, 96, W - 96, H - 96], radius=24, fill=(255, 255, 255), outline=(229, 228, 223), width=3)
-    d.rounded_rectangle([96, 96, 110, H - 96], radius=6, fill=(20, 20, 19))
+    d.rounded_rectangle([96, 88, W - 96, H - 88], radius=24, fill=(255, 255, 255), outline=(229, 228, 223), width=3)
+    d.rounded_rectangle([96, 88, 110, H - 88], radius=6, fill=(20, 20, 19))
 
-    d.text((170, 165), "VeilDesk", fill=(20, 20, 19), font=fnt(72, True))
+    d.text((170, 152), "VeilDesk", fill=(20, 20, 19), font=fnt(72, True))
     d.text(
-        (170, 260),
-        "Private document review powered by Firebase AI Logic Hybrid Inference.",
+        (170, 246),
+        "Zero-leak document review · Web PWA & Chrome Side Panel Extension.",
         fill=(92, 91, 87),
         font=serif,
     )
 
-    d.line([170, 345, W - 170, 345], fill=(236, 235, 230), width=2)
+    d.line([170, 326, W - 170, 326], fill=(236, 235, 230), width=2)
 
     cards = [
-        ("Stage 1 · ONLY_ON_DEVICE", "Masks names, SSNs & keys locally (0 bytes leaked)", (22, 101, 52)),
-        ("Stage 2 · PREFER_ON_DEVICE", "Instant offline-ready risk triage & auto fallback", (146, 64, 14)),
-        ("Stage 3 · PREFER_IN_CLOUD", "Deep redlines & reply email on masked tokens only", (7, 89, 133)),
+        ("Stage 1 · ONLY_ON_DEVICE", "Masks names, SSNs & keys locally + local OCR", (22, 101, 52)),
+        ("Centralized Egress Guard", "Blocks leaks + SHA-256 receipts & magnitude bands", (146, 64, 14)),
+        ("Hybrid Cloud + Extension", "PREFER_ON_DEVICE & PREFER_IN_CLOUD · MV3 Side Panel", (7, 89, 133)),
     ]
     cx = 170
     for title, desc, color in cards:
-        d.rounded_rectangle([cx, 395, cx + 505, 575], radius=16, fill=(250, 249, 246), outline=(229, 228, 223), width=2)
-        d.text((cx + 26, 428), title, fill=color, font=fnt(25, True))
-        # Wrap desc cleanly
+        d.rounded_rectangle([cx, 372, cx + 505, 552], radius=16, fill=(250, 249, 246), outline=(229, 228, 223), width=2)
+        d.text((cx + 26, 404), title, fill=color, font=fnt(24, True))
         words = desc.split()
         mid = len(words) // 2 + 1
-        d.text((cx + 26, 480), " ".join(words[:mid]), fill=(63, 62, 59), font=fnt(21, False))
-        d.text((cx + 26, 514), " ".join(words[mid:]), fill=(63, 62, 59), font=fnt(21, False))
+        d.text((cx + 26, 456), " ".join(words[:mid]), fill=(63, 62, 59), font=fnt(20, False))
+        d.text((cx + 26, 490), " ".join(words[mid:]), fill=(63, 62, 59), font=fnt(20, False))
         cx += 535
 
     urls = [
-        f"Live Demo (HTTPS PWA):   {LIVE_URL}",
-        "Open Source (Apache-2.0): https://github.com/lenhihaoseo/veildesk",
-        "Runtime Stack:           firebase/ai v13.4.0 · Chrome Gemini Nano + Gemini Cloud",
+        f"Live Web App (PWA):     {LIVE_URL}",
+        "Open Source & MV3 Ext:  https://github.com/lenhihaoseo/veildesk",
+        "Firebase AI Logic SDK:  firebase/ai v13.4.0 · 10/10 Vitest Security Tests",
     ]
-    uy = 650
+    uy = 626
     for line in urls:
         d.text((170, uy), line, fill=(20, 20, 19), font=mono)
-        uy += 60
+        uy += 58
 
     d.text(
-        (170, H - 170),
-        "Built for #BuildHybridAI 2026 · Zero setup required — click Analyze Safely to try live.",
+        (170, H - 158),
+        "Built for #BuildHybridAI 2026 · Apache-2.0 · Try live in 1 click, zero setup required.",
         fill=(138, 136, 130),
         font=fnt(23, False),
     )
@@ -332,10 +381,10 @@ def make_closing_card(out_png: Path):
 
 def make_kenburns_clip(img_path: Path, duration: float, out_mp4: Path):
     frames = max(30, int(round(duration * 30)))
-    dz = 0.035 / frames
+    dz = 0.032 / frames
     vf = (
         f"scale=2160:1215:flags=lanczos,"
-        f"zoompan=z='min(zoom+{dz:.6f},1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=30,"
+        f"zoompan=z='min(zoom+{dz:.6f},1.032)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=30,"
         f"format=yuv420p"
     )
     run_ffmpeg(
@@ -360,119 +409,220 @@ def make_kenburns_clip(img_path: Path, duration: float, out_mp4: Path):
     )
 
 
+def build_extension_host_html(ext_port: int) -> str:
+    """Interactive Chrome browser + Gmail contract tab + REAL live VeilDesk Side Panel iframe!"""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{ font-family: "Segoe UI", system-ui, sans-serif; background: #e8e6e1; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }}
+  .chrome-bar {{ height: 42px; background: #f2f1ed; border-bottom: 1px solid #d6d3cd; display: flex; align-items: center; padding: 0 14px; gap: 12px; font-size: 12px; color: #5c5b57; }}
+  .dots {{ display: flex; gap: 6px; }}
+  .dot {{ width: 11px; height: 11px; border-radius: 50%; background: #d6d3cd; }}
+  .url {{ flex: 1; background: #fff; border: 1px solid #dcdad4; border-radius: 16px; padding: 5px 14px; color: #3f3e3b; font-size: 12px; }}
+  .ext-badge {{ background: #141413; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; }}
+  .split {{ flex: 1; display: flex; min-height: 0; }}
+  .gmail {{ flex: 1; background: #fff; padding: 34px 44px; overflow-y: auto; border-right: 1px solid #d6d3cd; }}
+  .gmail-tag {{ display: inline-block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; margin-bottom: 10px; }}
+  .gmail h1 {{ font-size: 22px; color: #141413; margin-bottom: 8px; }}
+  .gmail-meta {{ font-size: 12px; color: #6f6e69; padding-bottom: 16px; border-bottom: 1px solid #ecebe6; margin-bottom: 20px; }}
+  .gmail-body {{ font-family: Georgia, serif; font-size: 15px; line-height: 1.75; color: #1f1f1d; max-width: 760px; }}
+  .selected {{ background: #dcfce7; padding: 2px 4px; border-radius: 3px; }}
+  .sidepanel-wrap {{ width: 410px; height: 100%; background: #f7f6f3; display: flex; flex-direction: column; box-shadow: -4px 0 16px rgba(0,0,0,0.06); }}
+  iframe {{ width: 100%; height: 100%; border: 0; }}
+</style>
+</head>
+<body>
+  <div class="chrome-bar">
+    <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="url">https://mail.google.com/mail/u/0/#inbox/FMfcgzQXContract2026</div>
+    <div class="ext-badge">VeilDesk Side Panel · MV3</div>
+  </div>
+  <div class="split">
+    <div class="gmail">
+      <div class="gmail-tag">Confidential · Client Contract Thread</div>
+      <h1>Re: Independent Contractor NDA — Horizon Patient Sync Engine</h1>
+      <div class="gmail-meta">From: Marcus Vance &lt;marcus.vance@meridianhealth.io&gt; &nbsp;&middot;&nbsp; To: Elena Rostova &lt;elena.rostova.dev@gmail.com&gt;</div>
+      <div class="gmail-body">
+        <p>Hi Elena,</p><br/>
+        <p>Please review and sign the attached agreement before Monday so our finance team can schedule the <strong>$48,500 USD</strong> milestone payout to Chase Routing 021000021 / Account 8841209341.</p><br/>
+        <p><span class="selected">INDEPENDENT CONTRACTOR NDA — Meridian Health Systems LLC &amp; Elena Rostova (SSN 542-88-1934, elena.rostova.dev@gmail.com). Section 2: Contractor irrevocably assigns all pre-existing personal utilities and open-source frameworks. Section 3: 36-month worldwide non-compete across healthcare, AI, and SaaS. Staging token: whsec_demo_99482a7c1f0e4b2d8a31f90e7c4412aa</span></p><br/>
+        <p>Let me know if everything looks good on your end.<br/>Best,<br/>Marcus Vance — VP of Engineering, Meridian Health Systems LLC</p>
+      </div>
+    </div>
+    <div class="sidepanel-wrap">
+      <iframe id="ext_frame" src="http://127.0.0.1:{ext_port}/sidepanel.html"></iframe>
+    </div>
+  </div>
+</body>
+</html>"""
+
+
 def record_live_scenes(slots: dict):
     raw_dir = WORK_DIR / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            executable_path=CHROME_EXE if os.path.exists(CHROME_EXE) else None,
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled"],
-        )
+    scan_png = WORK_DIR / "scanned_contract_addendum.png"
+    make_scanned_contract_png(scan_png)
 
-        def run_ctx(fn):
-            ctx = browser.new_context(
-                viewport={"width": VW, "height": VH},
-                record_video_dir=str(raw_dir),
-                record_video_size={"width": VW, "height": VH},
-                device_scale_factor=1,
+    # Start lightweight local server for dist-extension + scene 5 split-screen demo
+    class ExtHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(EXT_DIR), **kwargs)
+
+        def do_GET(self):
+            if self.path == "/__host__.html":
+                body = build_extension_host_html(self.server.server_address[1]).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            super().do_GET()
+
+        def log_message(self, format, *args):
+            pass
+
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), ExtHandler)
+    ext_port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=CHROME_EXE if os.path.exists(CHROME_EXE) else None,
+                headless=True,
+                args=["--disable-blink-features=AutomationControlled"],
             )
-            page = ctx.new_page()
-            t0 = time.monotonic()
-            ts = fn(page, t0)
-            vid = page.video
-            ctx.close()
-            return Path(vid.path()), ts
 
-        print("Recording Scene 1 (Calm Editorial Workspace Overview)...")
-        def s1(page, t0):
-            page.goto(f"{LIVE_URL}?v=s1", wait_until="networkidle")
-            page.evaluate(CURSOR_JS)
-            time.sleep(0.5)
-            ts = time.monotonic() - t0
-            page.screenshot(path=str(SHOT_DIR / "01_live_workbench.png"))
-            glide_xy(page, 350, 320, 2.5)
-            glide_xy(page, 1020, 340, 2.8)
-            glide_xy(page, 620, 120, 2.2)
-            return ts
-        v1, ts1 = run_ctx(s1)
-        normalize_clip(v1, slots["s1_hook"], ts1, WORK_DIR / "clip1.mp4")
+            def run_ctx(fn):
+                ctx = browser.new_context(
+                    viewport={"width": VW, "height": VH},
+                    record_video_dir=str(raw_dir),
+                    record_video_size={"width": VW, "height": VH},
+                    device_scale_factor=1,
+                )
+                page = ctx.new_page()
+                t0 = time.monotonic()
+                ts = fn(page, t0)
+                vid = page.video
+                ctx.close()
+                return Path(vid.path()), ts
 
-        print("Recording Scene 2 (Live Analyze Safely Execution + Key Risks)...")
-        def s2(page, t0):
-            page.goto(f"{LIVE_URL}?v=s2", wait_until="networkidle")
-            page.evaluate(CURSOR_JS)
-            time.sleep(0.4)
-            ts = time.monotonic() - t0
-            move_and_click(page, page.get_by_role("button", name="Analyze Safely"), click=True, pause=0.5)
-            page.get_by_role("button", name="Reply Email").wait_for(state="visible", timeout=45000)
-            time.sleep(1.2)
-            page.screenshot(path=str(SHOT_DIR / "02_live_full_results.png"))
-            glide_xy(page, 360, 420, 2.2)
-            page.evaluate("""() => {
-              const panes = document.querySelectorAll('section .overflow-y-auto');
-              if (panes[1]) panes[1].scrollTo({ top: 380, behavior: 'smooth' });
-            }""")
-            time.sleep(2.8)
-            return ts
-        v2, ts2 = run_ctx(s2)
-        normalize_clip(v2, slots["s2_analyze"], ts2, WORK_DIR / "clip2.mp4")
+            # SCENE 1: Calm Home Screen -> 1-click Freelance NDA -> Live Workspace
+            print("Recording Scene 1 (Home Screen -> 1-Click Freelance NDA)...")
+            def s1(page, t0):
+                page.goto(f"{LIVE_URL}?v=v4s1", wait_until="networkidle")
+                page.evaluate(CURSOR_JS)
+                time.sleep(0.5)
+                ts = time.monotonic() - t0
+                glide_xy(page, 720, 380, 1.8)
+                glide_xy(page, 500, 505, 1.4)
+                move_and_click(page, page.get_by_role("button", name="Freelance NDA"), click=True, pause=0.5)
+                page.get_by_text("Suggested revision:").first.wait_for(timeout=45000)
+                time.sleep(2.2)
+                return ts
+            v1, ts1 = run_ctx(s1)
+            normalize_clip(v1, slots["s1_home_launch"], ts1, WORK_DIR / "clip1.mp4")
 
-        print("Recording Scene 3 (Reply Email + Real Names vs Cloud Tokens Toggle)...")
-        def s3(page, t0):
-            page.goto(f"{LIVE_URL}?v=s3", wait_until="networkidle")
-            page.get_by_role("button", name="Analyze Safely").first.click()
-            page.get_by_role("button", name="Reply Email").wait_for(state="visible", timeout=45000)
-            page.evaluate(CURSOR_JS)
-            time.sleep(0.4)
-            ts = time.monotonic() - t0
-            move_and_click(page, page.get_by_role("button", name="Reply Email"), click=True, pause=2.4)
-            page.screenshot(path=str(SHOT_DIR / "03_live_reply_email.png"))
-            move_and_click(page, page.get_by_role("button", name="Real Names (Local)"), click=True, pause=2.8)
-            move_and_click(page, page.get_by_role("button", name="Cloud Tokens ([ORG_1])"), click=True, pause=2.6)
-            return ts
-        v3, ts3 = run_ctx(s3)
-        normalize_clip(v3, slots["s3_email_rehydrate"], ts3, WORK_DIR / "clip3.mp4")
+            # SCENE 2: Scroll Key Risks -> Reply Email -> Real Names <-> Hidden Placeholders
+            print("Recording Scene 2 (Key Risks + Reply Email Re-hydration)...")
+            def s2(page, t0):
+                page.goto(f"{LIVE_URL}?v=v4s2", wait_until="networkidle")
+                page.get_by_role("button", name="Freelance NDA").click()
+                page.get_by_text("Suggested revision:").first.wait_for(timeout=45000)
+                page.evaluate(CURSOR_JS)
+                time.sleep(0.4)
+                ts = time.monotonic() - t0
+                page.evaluate("""() => {
+                  const panes = document.querySelectorAll('section .overflow-y-auto');
+                  if (panes[1]) panes[1].scrollTo({ top: 340, behavior: 'smooth' });
+                }""")
+                time.sleep(2.4)
+                move_and_click(page, page.get_by_role("button", name="Reply Email"), click=True, pause=2.2)
+                move_and_click(page, page.get_by_role("button", name="Real Names"), click=True, pause=2.8)
+                move_and_click(page, page.get_by_role("button", name="Hidden Placeholders"), click=True, pause=2.5)
+                return ts
+            v2, ts2 = run_ctx(s2)
+            normalize_clip(v2, slots["s2_risks_email"], ts2, WORK_DIR / "clip2.mp4")
 
-        print("Recording Scene 4 (Cloud Wire Proof + Hybrid Audit Log)...")
-        def s4(page, t0):
-            page.goto(f"{LIVE_URL}?v=s4", wait_until="networkidle")
-            page.get_by_role("button", name="Analyze Safely").first.click()
-            page.get_by_role("button", name="Reply Email").wait_for(state="visible", timeout=45000)
-            page.evaluate(CURSOR_JS)
-            time.sleep(0.4)
-            ts = time.monotonic() - t0
-            move_and_click(page, page.get_by_role("button", name="Cloud Wire Proof"), click=True, pause=2.4)
-            page.evaluate("""() => {
-              const panes = document.querySelectorAll('section .overflow-y-auto');
-              if (panes[0]) panes[0].scrollTo({ top: 300, behavior: 'smooth' });
-            }""")
-            time.sleep(2.0)
-            move_and_click(page, page.locator("button:has-text('Hybrid Audit')"), click=True, pause=2.8)
-            page.screenshot(path=str(SHOT_DIR / "04_live_wire_and_audit.png"))
-            return ts
-        v4, ts4 = run_ctx(s4)
-        normalize_clip(v4, slots["s4_wire_audit"], ts4, WORK_DIR / "clip4.mp4")
+            # SCENE 3: What Cloud Saw + Privacy & AI Log (SHA-256 receipts & magnitude bands)
+            print("Recording Scene 3 (What Cloud Saw + Privacy & AI Log SHA-256)...")
+            def s3(page, t0):
+                page.goto(f"{LIVE_URL}?v=v4s3", wait_until="networkidle")
+                page.get_by_role("button", name="Freelance NDA").click()
+                page.get_by_text("Suggested revision:").first.wait_for(timeout=45000)
+                page.evaluate(CURSOR_JS)
+                time.sleep(0.4)
+                ts = time.monotonic() - t0
+                move_and_click(page, page.get_by_role("button", name="What Cloud Saw").first, click=True, pause=2.2)
+                move_and_click(page, page.get_by_role("button", name="Privacy & AI Log"), click=True, pause=2.2)
+                page.evaluate("""() => {
+                  const panes = document.querySelectorAll('section .overflow-y-auto');
+                  if (panes[0]) panes[0].scrollTo({ top: 210, behavior: 'smooth' });
+                }""")
+                time.sleep(2.6)
+                page.screenshot(path=str(SHOT_DIR / "04_wire_proof_and_ai_log.png"))
+                return ts
+            v3, ts3 = run_ctx(s3)
+            normalize_clip(v3, slots["s3_wire_egress"], ts3, WORK_DIR / "clip3.mp4")
 
-        print("Recording Scene 5 (Clinical Note PHI + Offline Mode & Engine Modal)...")
-        def s5(page, t0):
-            page.goto(f"{LIVE_URL}?v=s5", wait_until="networkidle")
-            page.evaluate(CURSOR_JS)
-            time.sleep(0.4)
-            ts = time.monotonic() - t0
-            move_and_click(page, page.get_by_role("button", name="Clinical Note"), click=True, pause=1.2)
-            move_and_click(page, page.get_by_role("button", name="Quick Triage Only"), click=True, pause=0.5)
-            page.locator("text=Immediate Red Flags").wait_for(state="visible", timeout=35000)
-            time.sleep(2.2)
-            page.screenshot(path=str(SHOT_DIR / "05_live_clinical_phi.png"))
-            move_and_click(page, page.get_by_role("button", name="Hybrid Cloud"), click=True, pause=1.6)
-            move_and_click(page, page.get_by_role("button", name="Engine"), click=True, pause=2.4)
-            return ts
-        v5, ts5 = run_ctx(s5)
-        normalize_clip(v5, slots["s5_clinical_offline"], ts5, WORK_DIR / "clip5.mp4")
+            # SCENE 4: Real Contract Image (.png) Upload -> 100% Local OCR -> Instant Masking + Review
+            print("Recording Scene 4 (Real Scanned Contract Image -> Local OCR)...")
+            def s4(page, t0):
+                page.goto(f"{LIVE_URL}?v=v4s4", wait_until="networkidle")
+                page.evaluate(CURSOR_JS)
+                time.sleep(0.4)
+                ts = time.monotonic() - t0
+                move_and_click(page, page.get_by_role("button", name="Choose File"), click=False, pause=0.5)
+                page.locator('input[type="file"]').set_input_files(str(scan_png))
+                # Wait for local WASM OCR + live review to render Masked Document & Risk Score
+                page.get_by_text("Suggested revision:").first.wait_for(timeout=55000)
+                time.sleep(2.4)
+                page.screenshot(path=str(SHOT_DIR / "07_local_photo_ocr_review.png"))
+                return ts
+            v4, ts4 = run_ctx(s4)
+            normalize_clip(v4, slots["s4_photo_ocr"], ts4, WORK_DIR / "clip4.mp4")
 
-        browser.close()
+            # SCENE 5: Live Manifest V3 Chrome Side Panel Extension beside Gmail Contract Tab
+            print("Recording Scene 5 (Manifest V3 Chrome Side Panel Extension)...")
+            def s5(page, t0):
+                page.goto(f"http://127.0.0.1:{ext_port}/__host__.html", wait_until="networkidle")
+                page.evaluate(CURSOR_JS)
+                time.sleep(0.6)
+                ts = time.monotonic() - t0
+                glide_xy(page, 420, 420, 1.5)
+                frame = page.frame_locator("#ext_frame")
+                sample_clause = (
+                    'INDEPENDENT CONTRACTOR NDA — Meridian Health Systems LLC & Elena Rostova '
+                    '(SSN 542-88-1934, elena.rostova.dev@gmail.com).\n'
+                    'Fee: $48,500 USD wired to Chase Routing 021000021 / Account 8841209341.\n'
+                    'Section 2: Contractor irrevocably assigns all pre-existing personal utilities '
+                    'and open-source frameworks.\n'
+                    'Section 3: 36-month worldwide non-compete across healthcare, AI, and SaaS.\n'
+                    'Staging token: whsec_demo_99482a7c1f0e4b2d8a31f90e7c4412aa'
+                )
+                glide_xy(page, 1180, 145, 0.9)
+                frame.locator("textarea").fill(sample_clause)
+                time.sleep(1.2)
+                glide_xy(page, 1215, 365, 0.6)
+                frame.get_by_role("button", name="Masked").click()
+                time.sleep(2.4)
+                page.screenshot(path=str(SHOT_DIR / "08_chrome_extension_side_by_side.png"))
+                frame.locator("input[type='checkbox']").first.click()
+                time.sleep(1.3)
+                frame.locator("input[type='checkbox']").first.click()
+                time.sleep(2.0)
+                return ts
+            v5, ts5 = run_ctx(s5)
+            normalize_clip(v5, slots["s5_chrome_extension"], ts5, WORK_DIR / "clip5.mp4")
+
+            browser.close()
+    finally:
+        httpd.shutdown()
 
 
 def main():
@@ -483,11 +633,11 @@ def main():
     timings, full_mp3, srt_path = asyncio.run(generate_audio_and_srt())
     dur_by_slug = {t["slug"]: t["duration"] for t in timings}
     slots = {
-        "s1_hook": dur_by_slug["s1_hook"] + GAP,
-        "s2_analyze": dur_by_slug["s2_analyze"] + GAP,
-        "s3_email_rehydrate": dur_by_slug["s3_email_rehydrate"] + GAP,
-        "s4_wire_audit": dur_by_slug["s4_wire_audit"] + GAP,
-        "s5_clinical_offline": dur_by_slug["s5_clinical_offline"] + GAP,
+        "s1_home_launch": dur_by_slug["s1_home_launch"] + GAP,
+        "s2_risks_email": dur_by_slug["s2_risks_email"] + GAP,
+        "s3_wire_egress": dur_by_slug["s3_wire_egress"] + GAP,
+        "s4_photo_ocr": dur_by_slug["s4_photo_ocr"] + GAP,
+        "s5_chrome_extension": dur_by_slug["s5_chrome_extension"] + GAP,
         "s6_closing": dur_by_slug["s6_closing"] + 0.5,
     }
 
@@ -565,7 +715,7 @@ def main():
             "-i",
             str(sub_mp4),
             "-vf",
-            "fps=1/19,scale=640:360,tile=3x2",
+            "fps=1/20,scale=640:360,tile=3x2",
             "-frames:v",
             "1",
             str(contact_sheet),

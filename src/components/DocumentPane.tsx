@@ -334,7 +334,11 @@ export function DocumentPane({
               <div>
                 <div className="flex flex-wrap items-center gap-2 font-semibold text-[#166534]">
                   <span>
-                    Exact Outbound Payload ({leakAudit.outboundBytes} bytes &middot; 0 secrets)
+                    Exact Outbound Payload (
+                    {lastCloudPayload
+                      ? new TextEncoder().encode(lastCloudPayload).length
+                      : leakAudit.outboundBytes}{" "}
+                    bytes &middot; 0 secrets)
                   </span>
                   {payloadHash && (
                     <span className="rounded bg-white/90 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#166534] ring-1 ring-inset ring-[#bbf7d0]">
