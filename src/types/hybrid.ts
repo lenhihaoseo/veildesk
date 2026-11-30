@@ -50,6 +50,7 @@ export interface TelemetryEvent {
   entitiesShielded: number;
   estimatedCloudCostSavedUsd: number;
   modelLabel: string;
+  payloadHash?: string;
   note?: string;
 }
 
@@ -61,6 +62,7 @@ export interface QuickTriageResult {
   recommendedAction: string;
   inferenceSource: ActualInferenceSource;
   latencyMs: number;
+  payloadHash?: string;
 }
 
 export interface ClauseFinding {
@@ -82,6 +84,7 @@ export interface DeepAuditResult {
   inferenceSource: ActualInferenceSource;
   latencyMs: number;
   cloudPayloadSent: string;
+  payloadHash?: string;
   leakAudit: LeakAuditReport;
 }
 

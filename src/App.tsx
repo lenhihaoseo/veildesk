@@ -1,28 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { DocumentPane, type DocumentTab } from "./components/DocumentPane";
+import { ExtensionModal } from "./components/ExtensionModal";
 import { FirebaseConfigModal } from "./components/FirebaseConfigModal";
 import { HeaderBar } from "./components/HeaderBar";
+import { HomeScreen } from "./components/HomeScreen";
 import { ReviewPane } from "./components/ReviewPane";
 import { SAMPLE_DOCUMENTS } from "./data/sampleDocuments";
 import {
-  parseDocumentFileLocally,
-  SUPPORTED_FILE_ACCEPT,
-} from "./lib/documentParser";
-import { detectEnvironmentCapabilities } from "./lib/firebaseConfig";
-import {
-  runDeepCloudNegotiator,
-  runPrivacyShieldStage,
-  runQuickHybridTriage,
-  warmupOnDeviceModel,
-} from "./lib/hybridEngine";
-import {
   buildVaultEntries,
+  detectEnvironmentCapabilities,
   fallbackHeuristicEntities,
+  parseDocumentFileLocally,
   redactText,
+  runSplitBrainPipeline,
   scanDeterministicEntities,
+  SUPPORTED_FILE_ACCEPT,
   verifyZeroLeak,
-} from "./lib/privacyVault";
+  warmupOnDeviceModel,
+} from "./core";
 import type {
   DeepAuditResult,
   EnvironmentCapabilities,
@@ -41,6 +37,7 @@ function createInitialVault(text: string): VaultEntry[] {
 }
 
 export default function App() {
+  const [view, setView] = useState<"home" | "workspace">("home");
   const [selectedDocId, setSelectedDocId] = useState<string>(SAMPLE_DOCUMENTS[0].id);
   const [docTitle, setDocTitle] = useState<string>(SAMPLE_DOCUMENTS[0].title);
   const [sourceMethod, setSourceMethod] = useState<string | null>(null);
@@ -49,7 +46,7 @@ export default function App() {
   const [domainHint, setDomainHint] = useState<SampleDocument["domain"]>(
     SAMPLE_DOCUMENTS[0].domain
   );
-  const [docTab, setDocTab] = useState<DocumentTab>("original");
+  const [docTab, setDocTab] = useState<DocumentTab>("masked");
 
   const [vault, setVault] = useState<VaultEntry[]>(() =>
     createInitialVault(SAMPLE_DOCUMENTS[0].content)
@@ -62,9 +59,11 @@ export default function App() {
 
   const [forceOfflineLocal, setForceOfflineLocal] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [extensionOpen, setExtensionOpen] = useState(false);
   const [nanoWarmupProgress, setNanoWarmupProgress] = useState<number | null>(null);
   const [nanoWarmupStatus, setNanoWarmupStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const runIdRef = useRef(0);
 
   const [env, setEnv] = useState<EnvironmentCapabilities>({
     online: typeof navigator !== "undefined" ? navigator.onLine : true,
@@ -102,18 +101,124 @@ export default function App() {
     [redactedText, vault]
   );
 
-  const handleSelectSample = (sample: SampleDocument) => {
+  const pushTelemetry = (evt: TelemetryEvent) => {
+    setTelemetry((prev) => [evt, ...prev].slice(0, 30));
+  };
+
+  const executeReview = useCallback(
+    async (
+      targetText: string,
+      targetVault: VaultEntry[],
+      targetDomain: SampleDocument["domain"]
+    ) => {
+      const myRunId = ++runIdRef.current;
+      const effectiveOffline = forceOfflineLocal || !env.online;
+      setErrorBanner(null);
+      setQuickTriage(null);
+      setDeepAudit(null);
+      setDocTab("masked");
+
+      try {
+        await runSplitBrainPipeline(targetText, targetVault, targetDomain, effectiveOffline, {
+          onStatus: (label) => {
+            if (runIdRef.current === myRunId) setActiveStage(label);
+          },
+          onStage1: (s1) => {
+            if (runIdRef.current !== myRunId) return;
+            setVault(s1.vault);
+            pushTelemetry(s1.telemetry);
+          },
+          onStage2: (s2) => {
+            if (runIdRef.current !== myRunId) return;
+            setQuickTriage(s2.result);
+            pushTelemetry(s2.telemetry);
+          },
+          onStage3: (s3) => {
+            if (runIdRef.current !== myRunId) return;
+            setDeepAudit(s3.result);
+            pushTelemetry(s3.telemetry);
+          },
+        });
+      } catch (err) {
+        if (runIdRef.current === myRunId) {
+          setErrorBanner(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (runIdRef.current === myRunId) {
+          setActiveStage(null);
+        }
+      }
+    },
+    [env.online, forceOfflineLocal]
+  );
+
+  const launchSampleReview = (sample: SampleDocument) => {
+    const initialVault = createInitialVault(sample.content);
     setSelectedDocId(sample.id);
     setDocTitle(sample.title);
     setSourceMethod(null);
     setParsingStatus(null);
     setRawDocument(sample.content);
     setDomainHint(sample.domain);
-    setVault(createInitialVault(sample.content));
-    setQuickTriage(null);
-    setDeepAudit(null);
+    setVault(initialVault);
+    setView("workspace");
+    void executeReview(sample.content, initialVault, sample.domain);
+  };
+
+  const launchCustomTextReview = (text: string) => {
+    const initialVault = createInitialVault(text);
+    const firstLine = text.split(/\r?\n/).find((l) => l.trim().length > 0)?.trim() || "Pasted Document";
+    setSelectedDocId("custom");
+    setDocTitle(firstLine.slice(0, 64));
+    setSourceMethod("Pasted Text");
+    setRawDocument(text);
+    setDomainHint("legal");
+    setVault(initialVault);
+    setView("workspace");
+    void executeReview(text, initialVault, "legal");
+  };
+
+  const processLocalFile = async (file: File, autoAnalyze: boolean = true) => {
     setErrorBanner(null);
-    setDocTab("original");
+    setParsingStatus(`Reading ${file.name} locally on your device...`);
+    try {
+      const parsed = await parseDocumentFileLocally(file, (msg) => setParsingStatus(msg));
+      const nextDomain: SampleDocument["domain"] =
+        parsed.formatLabel === "Excel" || parsed.formatLabel === "CSV" ? "finance" : "legal";
+      const initialVault = createInitialVault(parsed.text);
+
+      setDocTitle(file.name);
+      setSourceMethod(parsed.methodLabel);
+      setSelectedDocId("custom");
+      setDomainHint(nextDomain);
+      setRawDocument(parsed.text);
+      setVault(initialVault);
+      setQuickTriage(null);
+      setDeepAudit(null);
+      setView("workspace");
+      setDocTab("masked");
+      setParsingStatus(null);
+
+      if (parsed.truncated) {
+        setErrorBanner(
+          `Loaded ${file.name} locally (${parsed.methodLabel}). Long file trimmed to 18,000 characters for fast review.`
+        );
+      }
+
+      if (autoAnalyze) {
+        void executeReview(parsed.text, initialVault, nextDomain);
+      }
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+      setParsingStatus(null);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    void processLocalFile(file, true);
+    e.target.value = "";
   };
 
   const handleDocumentChange = (nextText: string) => {
@@ -126,41 +231,6 @@ export default function App() {
         prev.filter((e) => e.origin === "USER_MANUAL" || e.origin === "ON_DEVICE_NANO")
       )
     );
-  };
-
-  const processLocalFile = async (file: File) => {
-    setErrorBanner(null);
-    setParsingStatus(`Reading ${file.name} locally in browser...`);
-    try {
-      const parsed = await parseDocumentFileLocally(file, (msg) => setParsingStatus(msg));
-      setDocTitle(file.name);
-      setSourceMethod(parsed.methodLabel);
-      setSelectedDocId("custom");
-      setDomainHint(
-        parsed.formatLabel === "Excel" || parsed.formatLabel === "CSV" ? "finance" : "legal"
-      );
-      setRawDocument(parsed.text);
-      setVault(createInitialVault(parsed.text));
-      setQuickTriage(null);
-      setDeepAudit(null);
-      setDocTab("original");
-      if (parsed.truncated) {
-        setErrorBanner(
-          `Loaded ${file.name} locally (${parsed.methodLabel}). Long file trimmed to 18,000 characters for fast analysis.`
-        );
-      }
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : String(err));
-    } finally {
-      setParsingStatus(null);
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    void processLocalFile(file);
-    e.target.value = "";
   };
 
   const handleToggleVaultEntry = (token: string) => {
@@ -193,100 +263,11 @@ export default function App() {
     await refreshEnv();
   };
 
-  const pushTelemetry = (evt: TelemetryEvent) => {
-    setTelemetry((prev) => [evt, ...prev].slice(0, 30));
-  };
-
-  const handleStage1Shield = async (): Promise<{
-    nextVault: VaultEntry[];
-    nextRedacted: string;
-  } | null> => {
+  const handleGoHome = () => {
+    runIdRef.current += 1;
+    setActiveStage(null);
     setErrorBanner(null);
-    setActiveStage("Step 1 of 3 · Masking sensitive details locally on your device...");
-    try {
-      const res = await runPrivacyShieldStage(rawDocument, vault);
-      setVault(res.vault);
-      pushTelemetry(res.telemetry);
-      return { nextVault: res.vault, nextRedacted: res.redactedText };
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : String(err));
-      return null;
-    } finally {
-      setActiveStage(null);
-    }
-  };
-
-  const handleStage2Triage = async (
-    overrideRedacted?: string,
-    overrideVault?: VaultEntry[]
-  ): Promise<boolean> => {
-    setErrorBanner(null);
-    const effectiveOffline = forceOfflineLocal || !env.online;
-    setActiveStage(
-      effectiveOffline
-        ? "Step 2 of 3 · Running offline local risk triage (Gemini Nano)..."
-        : "Step 2 of 3 · Running hybrid risk triage on redacted text..."
-    );
-    try {
-      const res = await runQuickHybridTriage(
-        overrideRedacted ?? redactedText,
-        overrideVault ?? vault,
-        effectiveOffline
-      );
-      setQuickTriage(res.result);
-      pushTelemetry(res.telemetry);
-      return true;
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      setActiveStage(null);
-    }
-  };
-
-  const handleStage3DeepAudit = async (
-    overrideRedacted?: string,
-    overrideVault?: VaultEntry[]
-  ): Promise<boolean> => {
-    setErrorBanner(null);
-    const effectiveOffline = forceOfflineLocal || !env.online;
-    setActiveStage(
-      effectiveOffline
-        ? "Step 3 of 3 · Offline fallback: drafting redlines locally..."
-        : "Step 3 of 3 · Sending anonymized tokens to Firebase Cloud for clause redlines & reply email..."
-    );
-    try {
-      const res = await runDeepCloudNegotiator(
-        overrideRedacted ?? redactedText,
-        overrideVault ?? vault,
-        domainHint,
-        effectiveOffline
-      );
-      setDeepAudit(res.result);
-      pushTelemetry(res.telemetry);
-      return true;
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      setActiveStage(null);
-    }
-  };
-
-  const handleRunFullPipeline = async () => {
-    const s1 = await handleStage1Shield();
-    if (!s1) return;
-    setDocTab("masked");
-    const s2Ok = await handleStage2Triage(s1.nextRedacted, s1.nextVault);
-    if (!s2Ok) return;
-    await handleStage3DeepAudit(s1.nextRedacted, s1.nextVault);
-  };
-
-  const handleRunQuickOnly = async () => {
-    const s1 = await handleStage1Shield();
-    if (!s1) return;
-    setDocTab("masked");
-    await handleStage2Triage(s1.nextRedacted, s1.nextVault);
+    setView("home");
   };
 
   return (
@@ -300,13 +281,16 @@ export default function App() {
       />
 
       <HeaderBar
+        view={view}
+        onGoHome={handleGoHome}
         samples={SAMPLE_DOCUMENTS}
         selectedDocId={selectedDocId}
-        onSelectSample={handleSelectSample}
+        onSelectSample={launchSampleReview}
         onTriggerUpload={() => fileInputRef.current?.click()}
         env={env}
         forceOfflineLocal={forceOfflineLocal}
         onToggleForceOffline={() => setForceOfflineLocal((v) => !v)}
+        onOpenExtension={() => setExtensionOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -322,54 +306,67 @@ export default function App() {
               onClick={() => setSettingsOpen(true)}
               className="rounded-md bg-[#991b1b] px-2.5 py-1 font-medium text-white hover:bg-[#7f1d1d]"
             >
-              Open Engine Settings
+              Engine Settings
             </button>
           </div>
         </div>
       )}
 
-      {/* Calm 2-Pane Document Studio */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
-          <DocumentPane
-            title={docTitle}
-            sourceMethod={sourceMethod}
-            parsingStatus={parsingStatus}
-            rawDocument={rawDocument}
-            redactedText={redactedText}
-            vault={vault}
-            leakAudit={leakAudit}
-            lastCloudPayload={deepAudit?.cloudPayloadSent ?? null}
-            activeTab={docTab}
-            onTabChange={setDocTab}
-            onChangeDocument={handleDocumentChange}
-            onDropFile={(f) => void processLocalFile(f)}
-            onTriggerUpload={() => fileInputRef.current?.click()}
-            onToggleEntry={handleToggleVaultEntry}
-            onAddCustomSecret={handleAddCustomSecret}
-            onRunFullPipeline={() => void handleRunFullPipeline()}
-            busy={Boolean(activeStage)}
-          />
-        </div>
+      {view === "home" ? (
+        <HomeScreen
+          samples={SAMPLE_DOCUMENTS}
+          parsingStatus={parsingStatus}
+          onStartWithText={launchCustomTextReview}
+          onStartWithFile={(f) => void processLocalFile(f, true)}
+          onStartWithSample={launchSampleReview}
+          onTriggerUpload={() => fileInputRef.current?.click()}
+        />
+      ) : (
+        <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
+          <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
+            <DocumentPane
+              title={docTitle}
+              sourceMethod={sourceMethod}
+              parsingStatus={parsingStatus}
+              rawDocument={rawDocument}
+              redactedText={redactedText}
+              vault={vault}
+              leakAudit={leakAudit}
+              lastCloudPayload={deepAudit?.cloudPayloadSent ?? null}
+              payloadHash={deepAudit?.payloadHash ?? quickTriage?.payloadHash ?? null}
+              hasResults={Boolean(quickTriage || deepAudit)}
+              activeTab={docTab}
+              onTabChange={setDocTab}
+              onChangeDocument={handleDocumentChange}
+              onDropFile={(f) => void processLocalFile(f, true)}
+              onTriggerUpload={() => fileInputRef.current?.click()}
+              onToggleEntry={handleToggleVaultEntry}
+              onAddCustomSecret={handleAddCustomSecret}
+              onRunFullPipeline={() => void executeReview(rawDocument, vault, domainHint)}
+              busy={Boolean(activeStage)}
+            />
+          </div>
 
-        <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
-          <ReviewPane
-            vault={vault}
-            quickTriage={quickTriage}
-            deepAudit={deepAudit}
-            telemetry={telemetry}
-            activeStage={activeStage}
-            onRunFullPipeline={() => void handleRunFullPipeline()}
-            onRunQuickOnly={() => void handleRunQuickOnly()}
-            onOpenWireProof={() => setDocTab("wire")}
-          />
-        </div>
-      </main>
+          <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
+            <ReviewPane
+              vault={vault}
+              quickTriage={quickTriage}
+              deepAudit={deepAudit}
+              telemetry={telemetry}
+              activeStage={activeStage}
+              onRunFullPipeline={() => void executeReview(rawDocument, vault, domainHint)}
+              onOpenWireProof={() => setDocTab("wire")}
+            />
+          </div>
+        </main>
+      )}
 
       <footer className="border-t border-[#e5e4df] px-4 py-2.5 text-center text-[11px] text-[#8a8882]">
-        VeilDesk &middot; Powered by Firebase AI Logic Hybrid Inference (Chrome Gemini Nano + Gemini
-        Cloud) &middot; Apache-2.0
+        VeilDesk &middot; Powered by Firebase AI Logic Hybrid Inference (On-Device Gemini Nano +
+        Gemini Cloud) &middot; Web PWA &amp; Chrome Extension &middot; Apache-2.0
       </footer>
+
+      <ExtensionModal isOpen={extensionOpen} onClose={() => setExtensionOpen(false)} />
 
       <FirebaseConfigModal
         isOpen={settingsOpen}
