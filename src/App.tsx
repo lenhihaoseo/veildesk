@@ -264,7 +264,7 @@ export default function App() {
   const activeVaultCount = vault.filter((v) => v.enabled).length;
 
   return (
-    <div className="veil-grid-bg flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
+    <div className="veil-grid-bg flex min-h-screen flex-col">
       <HeaderBar
         env={env}
         forceOfflineLocal={forceOfflineLocal}
@@ -299,9 +299,9 @@ export default function App() {
       )}
 
       {/* Main 3-Column Split-Brain Workbench */}
-      <main className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 px-4 py-3 sm:px-6 lg:grid-cols-12 lg:overflow-hidden">
+      <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 px-4 py-3 sm:px-6 lg:grid-cols-12">
         {/* LEFT COLUMN (4 cols): Sensitive Local Source Document + Pipeline Controls */}
-        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-xl lg:col-span-4">
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-xl lg:col-span-4 lg:max-h-[700px]">
           <div className="border-b border-slate-800/80 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -341,8 +341,55 @@ export default function App() {
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col p-3.5">
-            <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Paste any NDA, lab report, invoice, or incident memo</span>
+            {/* Primary 1-Click Full Split-Brain CTA (ALWAYS visible above the fold on any laptop!) */}
+            <button
+              type="button"
+              disabled={Boolean(activeStage) || !rawDocument.trim()}
+              onClick={handleRunFullPipeline}
+              className="mb-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              Run Full Split-Brain Pipeline (Nano &rarr; Hybrid &rarr; Cloud)
+            </button>
+
+            {/* Individual Stage Controls (for step-by-step inspection & offline demos) */}
+            <div className="mb-3 grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                disabled={Boolean(activeStage) || !rawDocument.trim()}
+                onClick={() => void handleStage1Shield()}
+                className="inline-flex flex-col items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
+              >
+                <Shield className="mb-0.5 h-3.5 w-3.5 text-emerald-400" />
+                <span>1. Shield PII</span>
+                <span className="font-mono text-[9px] text-emerald-300/80">ONLY_ON_DEVICE</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={Boolean(activeStage) || !rawDocument.trim()}
+                onClick={() => void handleStage2Triage()}
+                className="inline-flex flex-col items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+              >
+                <Zap className="mb-0.5 h-3.5 w-3.5 text-amber-400" />
+                <span>2. Quick Audit</span>
+                <span className="font-mono text-[9px] text-amber-300/80">PREFER_ON_DEVICE</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={Boolean(activeStage) || !rawDocument.trim()}
+                onClick={() => void handleStage3DeepAudit()}
+                className="inline-flex flex-col items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 px-2 py-1.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
+              >
+                <Cloud className="mb-0.5 h-3.5 w-3.5 text-sky-400" />
+                <span>3. Deep Redline</span>
+                <span className="font-mono text-[9px] text-sky-300/80">PREFER_IN_CLOUD</span>
+              </button>
+            </div>
+
+            <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Editable confidential text (never leaves browser raw)</span>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -364,60 +411,13 @@ export default function App() {
               value={rawDocument}
               onChange={(e) => handleDocumentChange(e.target.value)}
               spellCheck={false}
-              className="min-h-[180px] flex-1 resize-none rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-xs leading-relaxed text-slate-200 focus:border-emerald-500/60 focus:outline-none"
+              className="min-h-[260px] flex-1 resize-none rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-xs leading-relaxed text-slate-200 focus:border-emerald-500/60 focus:outline-none"
             />
-
-            {/* Primary 1-Click Full Split-Brain CTA */}
-            <button
-              type="button"
-              disabled={Boolean(activeStage) || !rawDocument.trim()}
-              onClick={handleRunFullPipeline}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              Run Full Split-Brain Pipeline (Nano &rarr; Hybrid &rarr; Cloud)
-            </button>
-
-            {/* Individual Stage Controls (for step-by-step inspection & offline demos) */}
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage1Shield()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-2 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
-              >
-                <Shield className="mb-0.5 h-3.5 w-3.5 text-emerald-400" />
-                <span>1. Shield PII</span>
-                <span className="font-mono text-[9px] text-emerald-300/80">ONLY_ON_DEVICE</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage2Triage()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-2 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
-              >
-                <Zap className="mb-0.5 h-3.5 w-3.5 text-amber-400" />
-                <span>2. Quick Audit</span>
-                <span className="font-mono text-[9px] text-amber-300/80">PREFER_ON_DEVICE</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage3DeepAudit()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 px-2 py-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
-              >
-                <Cloud className="mb-0.5 h-3.5 w-3.5 text-sky-400" />
-                <span>3. Deep Redline</span>
-                <span className="font-mono text-[9px] text-sky-300/80">PREFER_IN_CLOUD</span>
-              </button>
-            </div>
           </div>
         </section>
 
         {/* MIDDLE COLUMN (4 cols): On-Device Privacy Vault & Cloud Payload Wire Proof */}
-        <section className="h-full min-h-0 lg:col-span-4">
+        <section className="lg:col-span-4 lg:max-h-[700px]">
           <VaultPanel
             vault={vault}
             redactedText={redactedText}
@@ -429,12 +429,13 @@ export default function App() {
         </section>
 
         {/* RIGHT COLUMN (4 cols): Hybrid AI Analysis, Redlines & Re-hydrated Counter-Email */}
-        <section className="h-full min-h-0 lg:col-span-4">
+        <section className="lg:col-span-4 lg:max-h-[700px]">
           <AnalysisPanel
             vault={vault}
             quickTriage={quickTriage}
             deepAudit={deepAudit}
             activeStage={activeStage}
+            onRunFullPipeline={() => void handleRunFullPipeline()}
           />
         </section>
       </main>

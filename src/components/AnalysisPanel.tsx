@@ -25,6 +25,7 @@ interface AnalysisPanelProps {
   quickTriage: QuickTriageResult | null;
   deepAudit: DeepAuditResult | null;
   activeStage: string | null;
+  onRunFullPipeline: () => void;
 }
 
 function SourceBadge({ source, latencyMs }: { source: ActualInferenceSource; latencyMs: number }) {
@@ -55,6 +56,7 @@ export function AnalysisPanel({
   quickTriage,
   deepAudit,
   activeStage,
+  onRunFullPipeline,
 }: AnalysisPanelProps) {
   const [rehydrateLocal, setRehydrateLocal] = useState(true);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -109,17 +111,40 @@ export function AnalysisPanel({
         )}
 
         {!quickTriage && !deepAudit && !activeStage && (
-          <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 p-6 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 text-sky-300">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-emerald-500/35 bg-slate-950/60 p-5 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 text-emerald-300">
               <Zap className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-white">Ready for Split-Brain Inference</h3>
-            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-400">
-              Choose a sample document on the left and click{" "}
-              <strong className="text-emerald-300">Run Full Split-Brain Pipeline</strong> to watch
-              Gemini Nano shield PII locally, run zero-cost quick triage, and escalate redacted
-              clauses to Gemini Cloud.
+            <h3 className="text-sm font-bold text-white">
+              Audit Confidential Docs Without Leaking PII
+            </h3>
+            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-300">
+              Click below to watch VeilDesk mask 15 real secrets locally, run instant risk triage,
+              send <strong className="text-emerald-300">only [TOKEN] placeholders</strong> to
+              Gemini Cloud for deep redlines, and restore real names locally (~7s).
             </p>
+            <button
+              type="button"
+              onClick={onRunFullPipeline}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/50 transition hover:brightness-110"
+            >
+              <Zap className="h-4 w-4 fill-current" />
+              Run Live Split-Brain Demo Now
+            </button>
+            <div className="mt-4 grid w-full grid-cols-3 gap-2 text-left text-[10px]">
+              <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/30 p-2">
+                <div className="font-bold text-emerald-300">1. ONLY_ON_DEVICE</div>
+                <div className="mt-0.5 text-slate-400">Masks names, SSNs, bank &amp; keys locally</div>
+              </div>
+              <div className="rounded-lg border border-amber-500/25 bg-amber-950/30 p-2">
+                <div className="font-bold text-amber-300">2. PREFER_ON_DEVICE</div>
+                <div className="mt-0.5 text-slate-400">Instant risk score + auto cloud fallback</div>
+              </div>
+              <div className="rounded-lg border border-sky-500/25 bg-sky-950/30 p-2">
+                <div className="font-bold text-sky-300">3. PREFER_IN_CLOUD</div>
+                <div className="mt-0.5 text-slate-400">Redlines &amp; email on masked text only</div>
+              </div>
+            </div>
           </div>
         )}
 
