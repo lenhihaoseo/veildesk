@@ -56,7 +56,8 @@ All AI calls go directly through `firebase/ai` (`v13.4.0`):
    - *Internal Payroll & SecOps Incident Memo* (AWS/Stripe live keys, salary dump, 25% SLA credit cliff)
 2. **Cloud Payload Inspector ("Wire Proof"):** Inspect the exact raw string dispatched to Firebase Cloud and verify that **0 raw secrets** cross the network boundary.
 3. **Instant Local Re-Hydration Toggle:** Flip between **Raw Cloud Output (`[ORG_1]`, `[PERSON_1]`)** and **Re-hydrated Local View (real names)** in 1 click.
-4. **Offline Mode Simulator + True PWA Service Worker:** Test offline `ONLY_ON_DEVICE` resilience with 1 click or by disconnecting Wi-Fi.
+4. **100% Local Multi-Format Document Ingestion (Zero Raw Uploads):** Drag-and-drop **PDFs (including scanned PDFs)**, **Word (`.docx`)**, **Excel (`.xlsx/.xls/.csv`)**, and **Images/Photos (`.png/.jpg/.webp`)** — parsed strictly inside browser memory using lazy-loaded `pdfjs-dist`, `mammoth`, `xlsx`, **On-Device Multimodal Gemini Nano Vision (`ONLY_ON_DEVICE`)**, and automatic local WebAssembly OCR (`tesseract.js`) fallback.
+5. **Offline Mode Simulator + True PWA Service Worker:** Test offline `ONLY_ON_DEVICE` resilience with 1 click or by disconnecting Wi-Fi.
 
 ---
 

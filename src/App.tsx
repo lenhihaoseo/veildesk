@@ -5,6 +5,10 @@ import { FirebaseConfigModal } from "./components/FirebaseConfigModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ReviewPane } from "./components/ReviewPane";
 import { SAMPLE_DOCUMENTS } from "./data/sampleDocuments";
+import {
+  parseDocumentFileLocally,
+  SUPPORTED_FILE_ACCEPT,
+} from "./lib/documentParser";
 import { detectEnvironmentCapabilities } from "./lib/firebaseConfig";
 import {
   runDeepCloudNegotiator,
@@ -39,6 +43,8 @@ function createInitialVault(text: string): VaultEntry[] {
 export default function App() {
   const [selectedDocId, setSelectedDocId] = useState<string>(SAMPLE_DOCUMENTS[0].id);
   const [docTitle, setDocTitle] = useState<string>(SAMPLE_DOCUMENTS[0].title);
+  const [sourceMethod, setSourceMethod] = useState<string | null>(null);
+  const [parsingStatus, setParsingStatus] = useState<string | null>(null);
   const [rawDocument, setRawDocument] = useState<string>(SAMPLE_DOCUMENTS[0].content);
   const [domainHint, setDomainHint] = useState<SampleDocument["domain"]>(
     SAMPLE_DOCUMENTS[0].domain
@@ -99,6 +105,8 @@ export default function App() {
   const handleSelectSample = (sample: SampleDocument) => {
     setSelectedDocId(sample.id);
     setDocTitle(sample.title);
+    setSourceMethod(null);
+    setParsingStatus(null);
     setRawDocument(sample.content);
     setDomainHint(sample.domain);
     setVault(createInitialVault(sample.content));
@@ -120,21 +128,38 @@ export default function App() {
     );
   };
 
+  const processLocalFile = async (file: File) => {
+    setErrorBanner(null);
+    setParsingStatus(`Reading ${file.name} locally in browser...`);
+    try {
+      const parsed = await parseDocumentFileLocally(file, (msg) => setParsingStatus(msg));
+      setDocTitle(file.name);
+      setSourceMethod(parsed.methodLabel);
+      setSelectedDocId("custom");
+      setDomainHint(
+        parsed.formatLabel === "Excel" || parsed.formatLabel === "CSV" ? "finance" : "legal"
+      );
+      setRawDocument(parsed.text);
+      setVault(createInitialVault(parsed.text));
+      setQuickTriage(null);
+      setDeepAudit(null);
+      setDocTab("original");
+      if (parsed.truncated) {
+        setErrorBanner(
+          `Loaded ${file.name} locally (${parsed.methodLabel}). Long file trimmed to 18,000 characters for fast analysis.`
+        );
+      }
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    } finally {
+      setParsingStatus(null);
+    }
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = typeof reader.result === "string" ? reader.result : "";
-      if (content.trim()) {
-        setDocTitle(file.name);
-        handleDocumentChange(content.slice(0, 15000));
-        setQuickTriage(null);
-        setDeepAudit(null);
-        setErrorBanner(null);
-      }
-    };
-    reader.readAsText(file);
+    void processLocalFile(file);
     e.target.value = "";
   };
 
@@ -269,7 +294,7 @@ export default function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.md,.csv,.json,.log"
+        accept={SUPPORTED_FILE_ACCEPT}
         onChange={handleFileUpload}
         className="hidden"
       />
@@ -308,6 +333,8 @@ export default function App() {
         <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
           <DocumentPane
             title={docTitle}
+            sourceMethod={sourceMethod}
+            parsingStatus={parsingStatus}
             rawDocument={rawDocument}
             redactedText={redactedText}
             vault={vault}
@@ -316,6 +343,8 @@ export default function App() {
             activeTab={docTab}
             onTabChange={setDocTab}
             onChangeDocument={handleDocumentChange}
+            onDropFile={(f) => void processLocalFile(f)}
+            onTriggerUpload={() => fileInputRef.current?.click()}
             onToggleEntry={handleToggleVaultEntry}
             onAddCustomSecret={handleAddCustomSecret}
             onRunFullPipeline={() => void handleRunFullPipeline()}

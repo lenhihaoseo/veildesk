@@ -27,7 +27,7 @@ That tension revealed an architecture where **hybrid AI is not an optional optim
 - **Cloud Payload Inspector ("Wire Proof"):** Inspect the exact raw text string dispatched over the network to Firebase Cloud — 0 real names, SSNs, salaries, or secret keys.
 - **1-Click Local Re-Hydration Toggle:** Flip results instantly between *Raw Cloud Output (`[ORG_1]`, `[PERSON_1]`)* and *Re-hydrated Local View (real names)*.
 - **Live Hybrid Telemetry Strip & Audit Trace:** Displays real `result.response.inferenceSource` (`ON_DEVICE` vs `IN_CLOUD`), requested `InferenceMode`, latency (ms), cloud bytes sent, and Cloud Cost Avoided.
-- **3 Realistic 1-Click Test Scenarios:** Freelance NDA IP Trap, Clinical Discharge PHI (Warfarin + Ibuprofen interaction), and SecOps Payroll/API Key Incident Memo — plus local `.txt/.md` upload and a 1-click **Offline Simulator** toggle.
+- **3 Realistic 1-Click Test Scenarios + 100% Local Multi-Format Upload:** Freelance NDA IP Trap, Clinical Discharge PHI (Warfarin + Ibuprofen interaction), and SecOps Payroll/API Key Incident Memo — PLUS drag-and-drop local client-side parsing for **PDFs (including scanned PDFs), Word (`.docx`), Excel (`.xlsx/.csv`), and Contract Photos/Images (`.png/.jpg/.webp`)** via **On-Device Multimodal Gemini Nano Vision (`ONLY_ON_DEVICE`)** with automatic **local WebAssembly Tesseract OCR** fallback (0 raw bytes ever uploaded).
 
 ## How we built it (Firebase AI Logic Implementation)
 Built with **React 19, TypeScript, Vite, Tailwind CSS v4**, and **`firebase@13.4.0` (`firebase/ai`)** using `GoogleAIBackend()` on a free-tier Firebase Spark project:
@@ -51,7 +51,7 @@ True hybrid AI shines when you align each `InferenceMode` with an explicit secur
 
 ## What's next for VeilDesk
 - Packaging VeilDesk as a Manifest V3 **Chrome Side Panel Extension** so users can highlight clauses directly inside Gmail, Google Docs, or DocuSign and run the Split-Brain firewall inline.
-- Adding PDF/DOCX local client-side parsing (via WebAssembly) and on-device multimodal screenshot redaction using Chrome's multimodal Gemini Nano Prompt API.
+- Adding multi-language OCR packs (Vietnamese, Japanese, European legal scripts) and side-by-side Word `.docx` Track Changes export so users can download redlined agreements directly.
 
 ---
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Check,
   Copy,
+  FileUp,
   Lock,
   Play,
   Plus,
@@ -14,6 +15,8 @@ export type DocumentTab = "original" | "masked" | "wire";
 
 interface DocumentPaneProps {
   title: string;
+  sourceMethod: string | null;
+  parsingStatus: string | null;
   rawDocument: string;
   redactedText: string;
   vault: VaultEntry[];
@@ -22,6 +25,8 @@ interface DocumentPaneProps {
   activeTab: DocumentTab;
   onTabChange: (tab: DocumentTab) => void;
   onChangeDocument: (text: string) => void;
+  onDropFile: (file: File) => void;
+  onTriggerUpload: () => void;
   onToggleEntry: (token: string) => void;
   onAddCustomSecret: (secret: string, category: VaultCategory) => void;
   onRunFullPipeline: () => void;
@@ -30,6 +35,8 @@ interface DocumentPaneProps {
 
 export function DocumentPane({
   title,
+  sourceMethod,
+  parsingStatus,
   rawDocument,
   redactedText,
   vault,
@@ -38,6 +45,8 @@ export function DocumentPane({
   activeTab,
   onTabChange,
   onChangeDocument,
+  onDropFile,
+  onTriggerUpload,
   onToggleEntry,
   onAddCustomSecret,
   onRunFullPipeline,
@@ -45,8 +54,27 @@ export function DocumentPane({
 }: DocumentPaneProps) {
   const [customWord, setCustomWord] = useState("");
   const [copiedWire, setCopiedWire] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const activeCount = vault.filter((v) => v.enabled).length;
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) onDropFile(file);
+  };
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,11 +106,39 @@ export function DocumentPane({
   };
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-2xl border border-[#e5e4df] bg-white shadow-[0_1px_3px_rgba(20,20,19,0.04)]">
+    <section
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`relative flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_1px_3px_rgba(20,20,19,0.04)] transition ${
+        isDragging ? "border-[#166534] ring-2 ring-[#bbf7d0]" : "border-[#e5e4df]"
+      }`}
+    >
+      {isDragging && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#f7f6f3]/92 backdrop-blur-[1px]">
+          <div className="rounded-2xl border border-dashed border-[#166534] bg-white px-8 py-6 text-center shadow-lg">
+            <FileUp className="mx-auto h-7 w-7 text-[#166534]" />
+            <div className="mt-2 text-sm font-semibold text-[#141413]">
+              Drop PDF, Word, Excel, Image, or Text
+            </div>
+            <div className="mt-1 text-xs text-[#6f6e69]">
+              Extracted 100% locally in your browser &middot; 0 bytes uploaded raw
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Document Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ecebe6] px-5 py-3.5">
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold text-[#141413]">{title}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="truncate text-sm font-semibold text-[#141413]">{title}</h1>
+            {sourceMethod && (
+              <span className="shrink-0 rounded bg-[#f2f1ed] px-1.5 py-0.5 text-[10px] font-medium text-[#5c5b57]">
+                {sourceMethod}
+              </span>
+            )}
+          </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6f6e69]">
             <Lock className="h-3 w-3 text-[#166534]" />
             <span>
@@ -93,7 +149,7 @@ export function DocumentPane({
 
         <button
           type="button"
-          disabled={busy || !rawDocument.trim()}
+          disabled={busy || Boolean(parsingStatus) || !rawDocument.trim()}
           onClick={onRunFullPipeline}
           className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:bg-[#2c2b29] disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -101,6 +157,14 @@ export function DocumentPane({
           {busy ? "Analyzing..." : "Analyze Safely"}
         </button>
       </div>
+
+      {/* Local File Parsing Progress Strip */}
+      {parsingStatus && (
+        <div className="flex items-center gap-2.5 border-b border-[#ecebe6] bg-[#f4f9f6] px-5 py-2 text-xs text-[#166534]">
+          <div className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#166534] border-t-transparent" />
+          <span>{parsingStatus}</span>
+        </div>
+      )}
 
       {/* Clean Document View Tabs */}
       <div className="flex items-center justify-between gap-2 border-b border-[#ecebe6] bg-[#faf9f6] px-5 py-2">
@@ -163,13 +227,26 @@ export function DocumentPane({
       <div className="flex-1 overflow-y-auto">
         {activeTab === "original" && (
           <div className="p-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[#dcdad4] bg-[#faf9f6] px-3 py-2 text-[11px] text-[#6f6e69]">
+              <span>
+                Drop or upload <strong className="font-medium text-[#3f3e3b]">PDF, Word (.docx), Excel (.xlsx), Image scan</strong>, or paste text directly
+              </span>
+              <button
+                type="button"
+                onClick={onTriggerUpload}
+                className="inline-flex items-center gap-1 rounded-md border border-[#dcdad4] bg-white px-2.5 py-1 text-[11px] font-medium text-[#141413] hover:bg-[#f2f1ed]"
+              >
+                <FileUp className="h-3 w-3" />
+                Choose File
+              </button>
+            </div>
             <textarea
               value={rawDocument}
               onChange={(e) => onChangeDocument(e.target.value)}
               spellCheck={false}
               aria-label="Confidential document text"
-              placeholder="Paste any contract, NDA, medical summary, or internal memo here..."
-              className="font-editorial min-h-[540px] w-full resize-none bg-transparent text-[14.5px] leading-[1.75] text-[#1f1f1d] placeholder-[#9c9a92] focus:outline-none"
+              placeholder="Paste any contract, NDA, medical summary, or drop a PDF / Word / Excel / photo file here..."
+              className="font-editorial min-h-[490px] w-full resize-none bg-transparent text-[14.5px] leading-[1.75] text-[#1f1f1d] placeholder-[#9c9a92] focus:outline-none"
             />
           </div>
         )}

@@ -1,95 +1,87 @@
 1
-00:00:00,000 --> 00:00:04,938
-Every day, freelancers, clinicians, and security teams need frontier cloud AI to
+00:00:00,000 --> 00:00:04,830
+Freelancers, clinicians, and security teams need frontier cloud AI to spot
 
 2
-00:00:04,938 --> 00:00:09,875
-spot dangerous contract clauses or compliance leaks, yet cannot upload raw
+00:00:04,830 --> 00:00:09,660
+dangerous contract traps or compliance risks, yet cannot upload raw NDAs,
 
 3
-00:00:09,875 --> 00:00:14,812
-NDAs, patient records, or live API keys to the cloud. Meet
+00:00:09,660 --> 00:00:14,490
+patient records, or secret keys to cloud servers. Meet VeilDesk: a
 
 4
-00:00:14,812 --> 00:00:19,750
-VeilDesk: a Split-Brain Privacy Firewall powered by Firebase AI Logic Hybrid Inference.
+00:00:14,490 --> 00:00:19,320
+calm, zero-leak document workspace powered by Firebase AI Logic Hybrid Inference.
 
 5
-00:00:20,300 --> 00:00:25,124
-Click Run Full Split-Brain Pipeline on this realistic freelance NDA. Stage
+00:00:19,870 --> 00:00:25,120
+Open any confidential document and click Analyze Safely. Stage One locks
 
 6
-00:00:25,124 --> 00:00:29,948
-One locks to ONLY_ON_DEVICE so raw secrets never leave browser
+00:00:25,120 --> 00:00:30,370
+to ONLY_ON_DEVICE so names, SSNs, bank details, and keys are masked
 
 7
-00:00:29,948 --> 00:00:34,772
-memory. Stage Two runs PREFER_ON_DEVICE quick risk triage, flagging a critical
+00:00:30,370 --> 00:00:35,620
+locally in browser memory. Stage Two runs PREFER_ON_DEVICE quick triage, and Stage
 
 8
-00:00:34,772 --> 00:00:39,596
-95 out of 100 risk score. Stage Three runs PREFER_IN_CLOUD
+00:00:35,620 --> 00:00:40,870
+Three escalates strictly masked tokens to Firebase Cloud for clause-by-clause redlines.
 
 9
-00:00:39,596 --> 00:00:44,420
-deep redlining on strictly redacted tokens—completing end to end in seconds.
+00:00:41,420 --> 00:00:46,893
+Switch to Reply Email for a ready-to-send counter-proposal. Click the local
 
 10
-00:00:44,970 --> 00:00:49,632
-Inspect the Cloud Payload Wire Proof tab: zero real names, Social Security
+00:00:46,893 --> 00:00:52,367
+re-hydration toggle to compare what Firebase Cloud actually returned—only placeholder tokens like
 
 11
-00:00:49,632 --> 00:00:54,295
-numbers, bank accounts, or Stripe keys ever crossed the network boundary.
+00:00:52,367 --> 00:00:57,840
+ORG_1 and PERSON_1—against real entity names restored privately inside your browser.
 
 12
-00:00:54,295 --> 00:00:58,957
-Now toggle between Raw Cloud Tokens and Local Re-hydration—VeilDesk restores real
+00:00:58,390 --> 00:01:02,145
+Open Cloud Wire Proof to inspect the exact bytes sent
 
 13
-00:00:58,957 --> 00:01:03,620
-entity names strictly inside your browser to produce a ready-to-send negotiation email.
+00:01:02,145 --> 00:01:05,900
+over the network—zero real names, SSNs, or account numbers ever
 
 14
-00:01:04,170 --> 00:01:08,448
-Open the live Telemetry Trace to verify every Firebase AI
+00:01:05,900 --> 00:01:09,655
+crossed the wire. In the Hybrid Audit tab, verify
 
 15
-00:01:08,448 --> 00:01:12,725
-Logic call—showing each requested InferenceMode, the real response inferenceSource, latency,
+00:01:09,655 --> 00:01:13,410
+each requested InferenceMode alongside the real response inferenceSource and latency.
 
 16
-00:01:12,725 --> 00:01:17,002
-and exact redacted bytes sent. Users can also mask custom project
+00:01:13,960 --> 00:01:18,435
+Switch to the Clinical Note scenario with patient identifiers and a
 
 17
-00:01:17,002 --> 00:01:21,280
-codenames like Horizon on the fly with instant pre-flight verification.
+00:01:18,435 --> 00:01:22,910
+dangerous Warfarin plus Ibuprofen interaction. VeilDesk catches the 92 out of
 
 18
-00:01:21,830 --> 00:01:26,288
-Switch to the Clinical Discharge scenario containing patient identifiers and a dangerous
+00:01:22,910 --> 00:01:27,385
+100 clinical risk while hiding all 11 PHI details locally—and supports one-click
 
 19
-00:01:26,288 --> 00:01:30,745
-Warfarin plus Ibuprofen interaction. Even when toggled to Offline Local Mode, Stage
+00:01:27,385 --> 00:01:31,860
+Offline Mode plus Chrome Gemini Nano warm-up right in Engine Settings.
 
 20
-00:01:30,745 --> 00:01:35,202
-One keeps zero bytes on the wire while Firebase AI Logic cleanly
+00:01:32,410 --> 00:01:37,353
+VeilDesk makes Firebase AI Logic Hybrid Inference immediately useful
 
 21
-00:01:35,202 --> 00:01:39,660
-routes between Chrome Gemini Nano on-device and Gemini Cloud when back online.
+00:01:37,353 --> 00:01:42,297
+and provably private—open source under Apache 2.0, installable
 
 22
-00:01:40,210 --> 00:01:45,153
-VeilDesk turns Firebase AI Logic Hybrid Inference into a
-
-23
-00:01:45,153 --> 00:01:50,097
-provable zero-leak architecture—open source under Apache 2.0, installable
-
-24
-00:01:50,097 --> 00:01:55,040
+00:01:42,297 --> 00:01:47,240
 as an offline PWA, and live today at lenhihaoseo.github.io/veildesk.
