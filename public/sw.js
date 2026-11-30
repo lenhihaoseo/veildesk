@@ -1,9 +1,12 @@
-const CACHE_NAME = "veildesk-shell-v2";
+const CACHE_NAME = "veildesk-shell-v4";
 const PRECACHE_URLS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -22,9 +25,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
+  const isHtmlNavigation =
+    request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/index.html");
+
+  // Network-first for HTML shell so users ALWAYS get fresh deployments immediately,
+  // with full offline fallback when disconnected.
+  if (isHtmlNavigation) {
+    event.respondWith(
+      fetch(request, { cache: "no-cache" })
         .then((response) => {
           if (response && response.status === 200 && response.type === "basic") {
             const clone = response.clone();
@@ -32,9 +42,22 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => caches.match(request).then((c) => c || caches.match("./index.html")))
+    );
+    return;
+  }
 
-      return cached || networkFetch;
+  // Cache-first for immutable hashed assets
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      });
     })
   );
 });
