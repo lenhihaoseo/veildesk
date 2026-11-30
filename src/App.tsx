@@ -1,20 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertCircle,
-  Cloud,
-  Cpu,
-  FileText,
-  Lock,
-  Play,
-  Shield,
-  Upload,
-  Zap,
-} from "lucide-react";
-import { AnalysisPanel } from "./components/AnalysisPanel";
+import { AlertCircle } from "lucide-react";
+import { DocumentPane, type DocumentTab } from "./components/DocumentPane";
 import { FirebaseConfigModal } from "./components/FirebaseConfigModal";
 import { HeaderBar } from "./components/HeaderBar";
-import { TelemetryStrip } from "./components/TelemetryStrip";
-import { VaultPanel } from "./components/VaultPanel";
+import { ReviewPane } from "./components/ReviewPane";
 import { SAMPLE_DOCUMENTS } from "./data/sampleDocuments";
 import { detectEnvironmentCapabilities } from "./lib/firebaseConfig";
 import {
@@ -49,10 +38,13 @@ function createInitialVault(text: string): VaultEntry[] {
 
 export default function App() {
   const [selectedDocId, setSelectedDocId] = useState<string>(SAMPLE_DOCUMENTS[0].id);
+  const [docTitle, setDocTitle] = useState<string>(SAMPLE_DOCUMENTS[0].title);
   const [rawDocument, setRawDocument] = useState<string>(SAMPLE_DOCUMENTS[0].content);
   const [domainHint, setDomainHint] = useState<SampleDocument["domain"]>(
     SAMPLE_DOCUMENTS[0].domain
   );
+  const [docTab, setDocTab] = useState<DocumentTab>("original");
+
   const [vault, setVault] = useState<VaultEntry[]>(() =>
     createInitialVault(SAMPLE_DOCUMENTS[0].content)
   );
@@ -63,7 +55,7 @@ export default function App() {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [forceOfflineLocal, setForceOfflineLocal] = useState(false);
-  const [firebaseModalOpen, setFirebaseModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [nanoWarmupProgress, setNanoWarmupProgress] = useState<number | null>(null);
   const [nanoWarmupStatus, setNanoWarmupStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -106,12 +98,14 @@ export default function App() {
 
   const handleSelectSample = (sample: SampleDocument) => {
     setSelectedDocId(sample.id);
+    setDocTitle(sample.title);
     setRawDocument(sample.content);
     setDomainHint(sample.domain);
     setVault(createInitialVault(sample.content));
     setQuickTriage(null);
     setDeepAudit(null);
     setErrorBanner(null);
+    setDocTab("original");
   };
 
   const handleDocumentChange = (nextText: string) => {
@@ -133,6 +127,7 @@ export default function App() {
     reader.onload = () => {
       const content = typeof reader.result === "string" ? reader.result : "";
       if (content.trim()) {
+        setDocTitle(file.name);
         handleDocumentChange(content.slice(0, 15000));
         setQuickTriage(null);
         setDeepAudit(null);
@@ -163,10 +158,10 @@ export default function App() {
 
   const handleWarmupNano = async () => {
     setNanoWarmupProgress(0.02);
-    setNanoWarmupStatus("Initializing Chrome Gemini Nano via Firebase AI Logic initializeDeviceModel()...");
+    setNanoWarmupStatus("Initializing Chrome Gemini Nano on-device model...");
     const res = await warmupOnDeviceModel((p) => {
       setNanoWarmupProgress(p);
-      setNanoWarmupStatus(`Downloading Chrome Gemini Nano on-device model: ${Math.round(p * 100)}%`);
+      setNanoWarmupStatus(`Downloading Chrome Gemini Nano: ${Math.round(p * 100)}%`);
     });
     setNanoWarmupProgress(res.ready ? 1 : null);
     setNanoWarmupStatus(res.message);
@@ -182,7 +177,7 @@ export default function App() {
     nextRedacted: string;
   } | null> => {
     setErrorBanner(null);
-    setActiveStage("Stage 1: Running ONLY_ON_DEVICE Gemini Nano Privacy Firewall (0 cloud bytes)...");
+    setActiveStage("Step 1 of 3 · Masking sensitive details locally on your device...");
     try {
       const res = await runPrivacyShieldStage(rawDocument, vault);
       setVault(res.vault);
@@ -204,8 +199,8 @@ export default function App() {
     const effectiveOffline = forceOfflineLocal || !env.online;
     setActiveStage(
       effectiveOffline
-        ? "Stage 2: Running Offline Local Triage (ONLY_ON_DEVICE Gemini Nano)..."
-        : "Stage 2: Running Hybrid Quick Triage (PREFER_ON_DEVICE → Cloud Fallback)..."
+        ? "Step 2 of 3 · Running offline local risk triage (Gemini Nano)..."
+        : "Step 2 of 3 · Running hybrid risk triage on redacted text..."
     );
     try {
       const res = await runQuickHybridTriage(
@@ -232,8 +227,8 @@ export default function App() {
     const effectiveOffline = forceOfflineLocal || !env.online;
     setActiveStage(
       effectiveOffline
-        ? "Stage 3: Offline Mode — Graceful On-Device Redline Fallback (Gemini Nano)..."
-        : "Stage 3: Zero-Leak Pre-Flight Audit → Escalating Redacted Text to Gemini Cloud (PREFER_IN_CLOUD)..."
+        ? "Step 3 of 3 · Offline fallback: drafting redlines locally..."
+        : "Step 3 of 3 · Sending anonymized tokens to Firebase Cloud for clause redlines & reply email..."
     );
     try {
       const res = await runDeepCloudNegotiator(
@@ -256,216 +251,108 @@ export default function App() {
   const handleRunFullPipeline = async () => {
     const s1 = await handleStage1Shield();
     if (!s1) return;
+    setDocTab("masked");
     const s2Ok = await handleStage2Triage(s1.nextRedacted, s1.nextVault);
     if (!s2Ok) return;
     await handleStage3DeepAudit(s1.nextRedacted, s1.nextVault);
   };
 
-  const activeVaultCount = vault.filter((v) => v.enabled).length;
+  const handleRunQuickOnly = async () => {
+    const s1 = await handleStage1Shield();
+    if (!s1) return;
+    setDocTab("masked");
+    await handleStage2Triage(s1.nextRedacted, s1.nextVault);
+  };
 
   return (
-    <div className="veil-grid-bg flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-[#f7f6f3] text-[#141413]">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".txt,.md,.csv,.json,.log"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+
       <HeaderBar
+        samples={SAMPLE_DOCUMENTS}
+        selectedDocId={selectedDocId}
+        onSelectSample={handleSelectSample}
+        onTriggerUpload={() => fileInputRef.current?.click()}
         env={env}
         forceOfflineLocal={forceOfflineLocal}
         onToggleForceOffline={() => setForceOfflineLocal((v) => !v)}
-        nanoWarmupProgress={nanoWarmupProgress}
-        nanoWarmupStatus={nanoWarmupStatus}
-        onWarmupNano={handleWarmupNano}
-        onOpenFirebaseModal={() => setFirebaseModalOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <TelemetryStrip events={telemetry} activeVaultCount={activeVaultCount} />
-
-      {/* Error / Actionable Notice Banner */}
       {errorBanner && (
-        <div className="mx-auto mt-3 w-full max-w-[1600px] px-4 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-2.5 text-xs text-rose-200">
+        <div className="mx-auto mt-4 w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-2.5 text-xs text-[#991b1b]">
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorBanner}</span>
             </div>
-            {!env.firebaseConfigured && (
-              <button
-                type="button"
-                onClick={() => setFirebaseModalOpen(true)}
-                className="rounded-lg bg-sky-500 px-3 py-1 font-semibold text-slate-950 hover:bg-sky-400"
-              >
-                Connect Firebase Config
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="rounded-md bg-[#991b1b] px-2.5 py-1 font-medium text-white hover:bg-[#7f1d1d]"
+            >
+              Open Engine Settings
+            </button>
           </div>
         </div>
       )}
 
-      {/* Main 3-Column Split-Brain Workbench */}
-      <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 px-4 py-3 sm:px-6 lg:grid-cols-12">
-        {/* LEFT COLUMN (4 cols): Sensitive Local Source Document + Pipeline Controls */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-xl lg:col-span-4 lg:max-h-[700px]">
-          <div className="border-b border-slate-800/80 px-4 py-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-300" />
-                <h2 className="text-sm font-semibold text-white">
-                  1. Raw Confidential Document
-                </h2>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                <Lock className="h-3 w-3 text-emerald-400" />
-                Stays in Browser RAM
-              </span>
-            </div>
-
-            {/* 1-Click Judge Scenarios */}
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-              {SAMPLE_DOCUMENTS.map((doc) => (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => handleSelectSample(doc)}
-                  className={`rounded-xl border px-2 py-1.5 text-left transition ${
-                    selectedDocId === doc.id
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
-                      : "border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                  }`}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider opacity-85">
-                    {doc.badge}
-                  </div>
-                  <div className="truncate text-[11px] font-medium text-white">
-                    {doc.title.split(" ").slice(0, 3).join(" ")}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col p-3.5">
-            {/* Primary 1-Click Full Split-Brain CTA (ALWAYS visible above the fold on any laptop!) */}
-            <button
-              type="button"
-              disabled={Boolean(activeStage) || !rawDocument.trim()}
-              onClick={handleRunFullPipeline}
-              className="mb-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              Run Full Split-Brain Pipeline (Nano &rarr; Hybrid &rarr; Cloud)
-            </button>
-
-            {/* Individual Stage Controls (for step-by-step inspection & offline demos) */}
-            <div className="mb-3 grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage1Shield()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
-              >
-                <Shield className="mb-0.5 h-3.5 w-3.5 text-emerald-400" />
-                <span>1. Shield PII</span>
-                <span className="font-mono text-[9px] text-emerald-300/80">ONLY_ON_DEVICE</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage2Triage()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
-              >
-                <Zap className="mb-0.5 h-3.5 w-3.5 text-amber-400" />
-                <span>2. Quick Audit</span>
-                <span className="font-mono text-[9px] text-amber-300/80">PREFER_ON_DEVICE</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={Boolean(activeStage) || !rawDocument.trim()}
-                onClick={() => void handleStage3DeepAudit()}
-                className="inline-flex flex-col items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 px-2 py-1.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
-              >
-                <Cloud className="mb-0.5 h-3.5 w-3.5 text-sky-400" />
-                <span>3. Deep Redline</span>
-                <span className="font-mono text-[9px] text-sky-300/80">PREFER_IN_CLOUD</span>
-              </button>
-            </div>
-
-            <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Editable confidential text (never leaves browser raw)</span>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-0.5 text-slate-300 hover:bg-slate-800"
-              >
-                <Upload className="h-3 w-3" />
-                Load .txt/.md
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".txt,.md,.csv,.json,.log"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-            </div>
-
-            <textarea
-              value={rawDocument}
-              onChange={(e) => handleDocumentChange(e.target.value)}
-              spellCheck={false}
-              className="min-h-[260px] flex-1 resize-none rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-xs leading-relaxed text-slate-200 focus:border-emerald-500/60 focus:outline-none"
-            />
-          </div>
-        </section>
-
-        {/* MIDDLE COLUMN (4 cols): On-Device Privacy Vault & Cloud Payload Wire Proof */}
-        <section className="lg:col-span-4 lg:max-h-[700px]">
-          <VaultPanel
-            vault={vault}
+      {/* Calm 2-Pane Document Studio */}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
+        <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
+          <DocumentPane
+            title={docTitle}
+            rawDocument={rawDocument}
             redactedText={redactedText}
+            vault={vault}
             leakAudit={leakAudit}
             lastCloudPayload={deepAudit?.cloudPayloadSent ?? null}
+            activeTab={docTab}
+            onTabChange={setDocTab}
+            onChangeDocument={handleDocumentChange}
             onToggleEntry={handleToggleVaultEntry}
             onAddCustomSecret={handleAddCustomSecret}
+            onRunFullPipeline={() => void handleRunFullPipeline()}
+            busy={Boolean(activeStage)}
           />
-        </section>
+        </div>
 
-        {/* RIGHT COLUMN (4 cols): Hybrid AI Analysis, Redlines & Re-hydrated Counter-Email */}
-        <section className="lg:col-span-4 lg:max-h-[700px]">
-          <AnalysisPanel
+        <div className="flex flex-col lg:col-span-6 lg:h-[calc(100vh-116px)] lg:min-h-[620px]">
+          <ReviewPane
             vault={vault}
             quickTriage={quickTriage}
             deepAudit={deepAudit}
+            telemetry={telemetry}
             activeStage={activeStage}
             onRunFullPipeline={() => void handleRunFullPipeline()}
+            onRunQuickOnly={() => void handleRunQuickOnly()}
+            onOpenWireProof={() => setDocTab("wire")}
           />
-        </section>
+        </div>
       </main>
 
-      {/* Compact Architecture Footer */}
-      <footer className="border-t border-slate-800/70 bg-slate-950/70 px-4 py-2.5 text-center text-[11px] text-slate-500">
-        <span className="inline-flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1 text-emerald-400/90">
-            <Cpu className="h-3 w-3" /> Stage 1: ONLY_ON_DEVICE (Zero-Leak Shield)
-          </span>
-          <span>&bull;</span>
-          <span className="inline-flex items-center gap-1 text-amber-300/90">
-            <Zap className="h-3 w-3" /> Stage 2: PREFER_ON_DEVICE (Offline Triage)
-          </span>
-          <span>&bull;</span>
-          <span className="inline-flex items-center gap-1 text-sky-400/90">
-            <Cloud className="h-3 w-3" /> Stage 3: PREFER_IN_CLOUD (Redacted Frontier Redlines)
-          </span>
-          <span>&bull;</span>
-          <span>Apache-2.0 &middot; Built for #BuildHybridAI 2026</span>
-        </span>
+      <footer className="border-t border-[#e5e4df] px-4 py-2.5 text-center text-[11px] text-[#8a8882]">
+        VeilDesk &middot; Powered by Firebase AI Logic Hybrid Inference (Chrome Gemini Nano + Gemini
+        Cloud) &middot; Apache-2.0
       </footer>
 
       <FirebaseConfigModal
-        isOpen={firebaseModalOpen}
-        onClose={() => setFirebaseModalOpen(false)}
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
         onSaved={() => {
           setErrorBanner(null);
           void refreshEnv();
         }}
+        env={env}
+        nanoWarmupProgress={nanoWarmupProgress}
+        nanoWarmupStatus={nanoWarmupStatus}
+        onWarmupNano={handleWarmupNano}
       />
     </div>
   );

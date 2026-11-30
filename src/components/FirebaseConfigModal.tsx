@@ -1,22 +1,31 @@
 import { useState } from "react";
-import { Check, Cloud, Trash2, X } from "lucide-react";
+import { Check, Cpu, Download, Trash2, X } from "lucide-react";
 import {
   clearStoredFirebaseConfig,
   getActiveFirebaseConfig,
   parseFirebaseConfigSnippet,
   saveStoredFirebaseConfig,
 } from "../lib/firebaseConfig";
+import type { EnvironmentCapabilities } from "../types/hybrid";
 
 interface FirebaseConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
+  env: EnvironmentCapabilities;
+  nanoWarmupProgress: number | null;
+  nanoWarmupStatus: string | null;
+  onWarmupNano: () => void;
 }
 
 export function FirebaseConfigModal({
   isOpen,
   onClose,
   onSaved,
+  env,
+  nanoWarmupProgress,
+  nanoWarmupStatus,
+  onWarmupNano,
 }: FirebaseConfigModalProps) {
   const existing = getActiveFirebaseConfig();
   const [snippet, setSnippet] = useState(
@@ -35,7 +44,7 @@ export function FirebaseConfigModal({
         )
       : ""
   );
-  const [cloudModel, setCloudModel] = useState(existing?.cloudModel || "gemini-3.8-flash");
+  const [cloudModel, setCloudModel] = useState(existing?.cloudModel || "gemini-3.5-flash-lite");
   const [appCheckSiteKey, setAppCheckSiteKey] = useState(existing?.appCheckSiteKey || "");
   const [error, setError] = useState<string | null>(null);
 
@@ -45,14 +54,12 @@ export function FirebaseConfigModal({
     setError(null);
     const parsed = parseFirebaseConfigSnippet(snippet);
     if (!parsed) {
-      setError(
-        "Could not parse apiKey, projectId, and appId. Paste the firebaseConfig JSON or JS snippet from Firebase Console."
-      );
+      setError("Paste a valid firebaseConfig snippet containing apiKey, projectId, and appId.");
       return;
     }
     saveStoredFirebaseConfig({
       ...parsed,
-      cloudModel: cloudModel.trim() || "gemini-3.8-flash",
+      cloudModel: cloudModel.trim() || "gemini-3.5-flash-lite",
       appCheckSiteKey: appCheckSiteKey.trim() || undefined,
     });
     onSaved();
@@ -67,128 +74,133 @@ export function FirebaseConfigModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <Cloud className="h-5 w-5 text-sky-400" />
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                Firebase AI Logic Configuration (Spark Free Plan)
-              </h2>
-              <p className="text-xs text-slate-400">
-                Stored strictly in your browser&apos;s localStorage — never sent anywhere except Firebase.
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/40 p-4 backdrop-blur-[2px]">
+      <div className="w-full max-w-lg rounded-2xl border border-[#e5e4df] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#ecebe6] px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-[#141413]">
+              Firebase AI Logic &amp; On-Device Engine
+            </h2>
+            <p className="text-xs text-[#6f6e69]">
+              Connected project:{" "}
+              <span className="font-mono text-[#141413]">
+                {env.firebaseProjectId || "Not configured"}
+              </span>
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-[#6f6e69] hover:bg-[#f2f1ed] hover:text-[#141413]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-4 p-5 text-xs">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-slate-300">
-            <p className="font-medium text-sky-300">Quick 2-minute setup (0 USD, no credit card):</p>
-            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-slate-400">
-              <li>
-                Open{" "}
-                <a
-                  href="https://console.firebase.google.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sky-400 underline"
-                >
-                  console.firebase.google.com
-                </a>{" "}
-                &rarr; Create project (Spark Free plan) &rarr; Register a Web App.
-              </li>
-              <li>
-                In the left menu, open <strong>AI Logic</strong> &rarr; Get started &rarr; Enable{" "}
-                <strong>Gemini Developer API</strong> (no-cost tier).
-              </li>
-              <li>
-                Paste your public <code className="text-emerald-300">firebaseConfig</code> object below:
-              </li>
-            </ol>
+          {/* On-Device Chrome Gemini Nano Status */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e4df] bg-[#faf9f6] p-3.5">
+            <div className="flex items-start gap-2.5">
+              <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#166534]" />
+              <div>
+                <div className="font-semibold text-[#141413]">
+                  On-Device Chrome Gemini Nano:{" "}
+                  <span className="font-normal text-[#5c5b57]">{env.promptApiStatus}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#6f6e69]">
+                  {nanoWarmupStatus ||
+                    "Calls Firebase SDK model.initializeDeviceModel() when Chrome Prompt API is enabled."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onWarmupNano}
+              disabled={nanoWarmupProgress !== null && nanoWarmupProgress < 1}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#d6d3cd] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#f2f1ed] disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {nanoWarmupProgress !== null && nanoWarmupProgress < 1
+                ? `${Math.round(nanoWarmupProgress * 100)}%`
+                : "Warm Up"}
+            </button>
           </div>
 
-          <div>
-            <label className="mb-1.5 block font-medium text-slate-300">
-              Firebase Web Config (JSON or JS snippet)
-            </label>
-            <textarea
-              value={snippet}
-              onChange={(e) => setSnippet(e.target.value)}
-              rows={7}
-              placeholder={`const firebaseConfig = {\n  apiKey: "AIza...",\n  authDomain: "your-app.firebaseapp.com",\n  projectId: "your-app",\n  storageBucket: "your-app.firebasestorage.app",\n  messagingSenderId: "123456789",\n  appId: "1:123456789:web:abcdef"\n};`}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-100 placeholder-slate-600 focus:border-sky-500 focus:outline-none"
-            />
-          </div>
-
+          {/* Cloud Model Selector */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block font-medium text-slate-300">
-                Cloud Fallback Model (inCloudParams)
+              <label className="mb-1 block font-medium text-[#3f3e3b]">
+                Cloud Fallback Model
               </label>
               <select
                 value={cloudModel}
                 onChange={(e) => setCloudModel(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#dcdad4] bg-white px-3 py-2 text-xs text-[#141413] focus:border-[#141413] focus:outline-none"
               >
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (SDK Default / Fastest)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast / Default)</option>
                 <option value="gemini-3.8-flash">gemini-3.8-flash (Frontier Flash)</option>
-                <option value="gemini-3.8-pro">gemini-3.8-pro (Deepest Legal)</option>
+                <option value="gemini-3.8-pro">gemini-3.8-pro (Deep Reasoning)</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block font-medium text-slate-300">
-                App Check reCAPTCHA Site Key (Optional)
+              <label className="mb-1 block font-medium text-[#3f3e3b]">
+                App Check Site Key (Optional)
               </label>
               <input
                 type="text"
                 value={appCheckSiteKey}
                 onChange={(e) => setAppCheckSiteKey(e.target.value)}
-                placeholder="Optional production abuse guard"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:border-sky-500 focus:outline-none"
+                placeholder="reCAPTCHA v3 key"
+                className="w-full rounded-lg border border-[#dcdad4] bg-white px-3 py-2 text-xs text-[#141413] placeholder-[#9c9a92] focus:border-[#141413] focus:outline-none"
               />
             </div>
           </div>
 
+          {/* Optional Custom Firebase Config Override */}
+          <div>
+            <label className="mb-1 block font-medium text-[#3f3e3b]">
+              Override Firebase Web Config (optional — stored in localStorage only)
+            </label>
+            <textarea
+              value={snippet}
+              onChange={(e) => setSnippet(e.target.value)}
+              rows={6}
+              placeholder='{"apiKey": "...", "projectId": "...", "appId": "..."}'
+              className="w-full rounded-xl border border-[#dcdad4] bg-[#faf9f6] p-3 font-mono text-[11px] text-[#141413] placeholder-[#9c9a92] focus:border-[#141413] focus:outline-none"
+            />
+          </div>
+
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-300">
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[#991b1b]">
               {error}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-t border-[#ecebe6] px-5 py-3.5">
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#6f6e69] hover:bg-[#f2f1ed] hover:text-[#991b1b]"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear Local Override
+            Reset to default
           </button>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg border border-[#dcdad4] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3f3e3b] hover:bg-[#f2f1ed]"
             >
-              Cancel
+              Close
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#2b2a28]"
             >
               <Check className="h-3.5 w-3.5" />
-              Save &amp; Connect
+              Save settings
             </button>
           </div>
         </div>
