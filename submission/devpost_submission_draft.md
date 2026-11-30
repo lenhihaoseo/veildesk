@@ -3,8 +3,8 @@
 ## Project Title
 **VeilDesk — Zero-Leak Privacy Firewall & Split-Brain Document Negotiator**
 
-## Tagline (Short Description)
-A Split-Brain Hybrid AI Web App & Chrome Side Panel Extension powered by Firebase AI Logic (`ONLY_ON_DEVICE` + `PREFER_ON_DEVICE` + `PREFER_IN_CLOUD`) that hides private details locally before auditing contracts, medical notes, and memos for hidden risks.
+## Tagline (Short Description — 186 chars, fits Devpost 200-char limit)
+Zero-leak hybrid AI web app & Chrome Side Panel powered by Firebase AI Logic. Masks PII & keys locally on-device before cloud Gemini audits contracts, medical notes, and memos for traps.
 
 ---
 
@@ -59,5 +59,5 @@ True hybrid AI shines when each `InferenceMode` enforces a concrete trust and ca
 ## Submission Checklist
 - **Public GitHub Repo (Apache-2.0):** `https://github.com/lenhihaoseo/veildesk`
 - **Live Working Demo URL (HTTPS PWA):** `https://lenhihaoseo.github.io/veildesk/`
-- **YouTube Demo Video (<= 3 min, English + Subtitles):** *(upload `submission/video/VeilDesk_Demo_1080p_Subtitled.mp4`)*
+- **YouTube Demo Video (<= 3 min, English + Subtitles):** `https://www.youtube.com/watch?v=EEAovyh-Qek`
 - **Built With:** `firebase`, `firebase-ai-logic`, `gemini-nano`, `gemini`, `chrome-built-in-ai`, `chrome-extension`, `react`, `typescript`, `tailwindcss`, `vite`, `pwa`
